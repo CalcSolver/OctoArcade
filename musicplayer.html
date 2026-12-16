@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Octo Music - Archive Primary & GitHub Backup</title>
+  <title>Octo Music - Archive & GitHub Switcher</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     :root {
@@ -65,6 +65,24 @@
     /* View Containers */
     .view-container { display: flex; flex-direction: column; gap: 20px; }
     .view-container.hidden { display: none; }
+
+    /* Settings View */
+    .settings-card { background: #181818; border: 1px solid var(--border-color); border-radius: 8px; padding: 24px; max-width: 640px; display: flex; flex-direction: column; gap: 18px; }
+    .settings-card h2 { font-size: 20px; font-weight: 800; }
+    .settings-card p { font-size: 13px; color: var(--text-sub); line-height: 1.5; }
+    .source-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .source-option { background: #121212; border: 2px solid #2a2a2a; border-radius: 8px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.2s, background 0.2s; }
+    .source-option:hover { border-color: #444; background: #1a1a1a; }
+    .source-option.active { border-color: var(--primary); background: rgba(29, 185, 84, 0.08); }
+    .source-option .opt-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .source-option .opt-sub { font-size: 12px; color: var(--text-sub); }
+    .settings-row { display: flex; flex-direction: column; gap: 6px; }
+    .settings-row label { font-size: 12px; font-weight: 700; color: var(--text-sub); }
+    .settings-row input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #2a2a2a; background: #121212; color: #fff; font-size: 13px; outline: none; }
+    .settings-row input:focus { border-color: var(--primary); }
+    .settings-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .secondary-btn { padding: 10px 16px; border-radius: 20px; border: 1px solid #333; background: #242424; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .secondary-btn:hover { background: #2f2f2f; }
 
     /* Track Grid */
     .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
@@ -162,6 +180,7 @@
       <div class="brand"><i class="fa-brands fa-spotify"></i> Octo Music</div>
       <ul class="nav-list">
         <li class="nav-item active" id="navHome"><i class="fa-solid fa-house"></i> Home</li>
+        <li class="nav-item" id="navSettings"><i class="fa-solid fa-gear"></i> Settings</li>
       </ul>
       <div class="sidebar-divider"></div>
       <button class="action-btn" id="openCreateModalBtn"><i class="fa-solid fa-plus"></i> Create Playlist</button>
@@ -180,11 +199,11 @@
         <div class="source-badge" id="sourceBadge">Primary: Internet Archive • Backup: GitHub</div>
       </div>
 
-      <div class="hero-banner">
+      <div class="hero-banner" id="heroBanner">
         <img id="bannerImg" src="" alt="Library Cover" />
         <div>
           <h1 id="feedTitle">Octo Flow API</h1>
-          <p id="feedSub">Loading actual metadata from Internet Archive first, GitHub as backup</p>
+          <p id="feedSub">Loading actual metadata from selected primary source</p>
           <div class="meta-tags" id="archiveMetaTags"></div>
         </div>
       </div>
@@ -192,7 +211,7 @@
       <!-- Grid View -->
       <div class="view-container" id="gridViewContainer">
         <div class="track-grid" id="trackGrid">
-          <div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Fetching actual metadata from Internet Archive...</div>
+          <div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Fetching actual metadata...</div>
         </div>
       </div>
 
@@ -201,6 +220,39 @@
         <div class="lyrics-view">
           <div class="lyrics-title">Synchronized Lyrics</div>
           <div class="lyrics-content" id="lyricsText">Select a song to display live lyrics.</div>
+        </div>
+      </div>
+
+      <!-- Settings View -->
+      <div class="view-container hidden" id="settingsViewContainer">
+        <div class="settings-card">
+          <h2>Source Settings</h2>
+          <p>Choose which source loads first. If the primary source returns no tracks or fails, the other source acts as backup.</p>
+
+          <div class="source-toggle-group">
+            <div class="source-option active" id="optArchive" onclick="selectPrimarySource('archive')">
+              <div class="opt-title"><i class="fa-solid fa-landmark"></i> Internet Archive Primary</div>
+              <div class="opt-sub">Archive first • GitHub backup</div>
+            </div>
+            <div class="source-option" id="optGitHub" onclick="selectPrimarySource('github')">
+              <div class="opt-title"><i class="fa-brands fa-github"></i> GitHub Primary</div>
+              <div class="opt-sub">GitHub first • Archive backup</div>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <label for="archiveItemInput">Internet Archive Item ID</label>
+            <input type="text" id="archiveItemInput" value="ofa_20261121_202611" />
+          </div>
+
+          <div class="settings-actions">
+            <button class="action-btn" style="width:auto; padding:10px 20px;" id="applySourceBtn">
+              <i class="fa-solid fa-rotate"></i> Apply & Reload Library
+            </button>
+            <button class="secondary-btn" id="quickSwapBtn">
+              <i class="fa-solid fa-right-left"></i> Swap Archive ↔ GitHub
+            </button>
+          </div>
         </div>
       </div>
     </main>
@@ -286,7 +338,6 @@
 
     const DEFAULT_COVER = makeCoverDataUrl('Octo Music');
 
-    // Free album artwork lookup cache (persisted in localStorage)
     const COVER_CACHE_KEY = 'octo_cover_cache_v1';
     const coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || '{}');
     const inflightCoverLookups = new Map();
@@ -330,10 +381,9 @@
       return promise;
     }
 
-    // Primary source: Internet Archive item identifier
-    const ARCHIVE_ITEMS = ['ofa_20261121_202611'];
+    let primarySource = localStorage.getItem('octo_primary_source') || 'archive';
+    let archiveItemId = localStorage.getItem('octo_archive_item') || 'ofa_20261121_202611';
 
-    // Backup source: GitHub repository
     const REPO_USER = 'CalcSolver';
     const REPO_NAME = 'OctoArcade';
     const BRANCH = 'main';
@@ -366,6 +416,7 @@
 
     let libraryTracks = [];
     let archiveSummary = null;
+    let activeSourceUsed = primarySource;
     let userPlaylists = JSON.parse(localStorage.getItem('octo_playlists') || '{"Favorites": {"tracks": [], "image": ""}}');
     let activePlaylist = null;
     let currentTracks = [];
@@ -373,6 +424,7 @@
     let isPlaying = false;
     let trackToAdd = null;
     let isLyricsMode = false;
+    let isSettingsMode = false;
     let playRequestToken = 0;
 
     const audio = document.getElementById('audioEngine');
@@ -384,6 +436,7 @@
     const currArtist = document.getElementById('currArtist');
     const currImg = document.getElementById('currImg');
     const bannerImg = document.getElementById('bannerImg');
+    const heroBanner = document.getElementById('heroBanner');
     const archiveMetaTags = document.getElementById('archiveMetaTags');
     const sourceBadge = document.getElementById('sourceBadge');
     const progressFill = document.getElementById('progressFill');
@@ -393,10 +446,47 @@
     const lyricsToggleBtn = document.getElementById('lyricsToggleBtn');
     const gridViewContainer = document.getElementById('gridViewContainer');
     const lyricsViewContainer = document.getElementById('lyricsViewContainer');
+    const settingsViewContainer = document.getElementById('settingsViewContainer');
     const lyricsText = document.getElementById('lyricsText');
+    const archiveItemInput = document.getElementById('archiveItemInput');
 
     bannerImg.src = DEFAULT_COVER;
     currImg.src = DEFAULT_COVER;
+    archiveItemInput.value = archiveItemId;
+
+    function syncSourceUI() {
+      const optArchive = document.getElementById('optArchive');
+      const optGitHub = document.getElementById('optGitHub');
+      if (primarySource === 'github') {
+        optGitHub.classList.add('active');
+        optArchive.classList.remove('active');
+        sourceBadge.textContent = 'Primary: GitHub • Backup: Internet Archive';
+      } else {
+        optArchive.classList.add('active');
+        optGitHub.classList.remove('active');
+        sourceBadge.textContent = 'Primary: Internet Archive • Backup: GitHub';
+      }
+    }
+
+    function selectPrimarySource(mode) {
+      primarySource = mode === 'github' ? 'github' : 'archive';
+      localStorage.setItem('octo_primary_source', primarySource);
+      syncSourceUI();
+    }
+
+    function showMainView(mode) {
+      isSettingsMode = mode === 'settings';
+      isLyricsMode = mode === 'lyrics';
+
+      document.getElementById('navHome').classList.toggle('active', mode === 'grid');
+      document.getElementById('navSettings').classList.toggle('active', mode === 'settings');
+      lyricsToggleBtn.classList.toggle('active', mode === 'lyrics');
+
+      heroBanner.classList.toggle('hidden', mode === 'settings');
+      gridViewContainer.classList.toggle('hidden', mode !== 'grid');
+      lyricsViewContainer.classList.toggle('hidden', mode !== 'lyrics');
+      settingsViewContainer.classList.toggle('hidden', mode !== 'settings');
+    }
 
     Object.keys(userPlaylists).forEach(k => {
       if (Array.isArray(userPlaylists[k])) {
@@ -511,87 +601,87 @@
     }
 
     async function loadFromInternetArchive() {
-      if (!ARCHIVE_ITEMS.length) return [];
+      const itemId = (archiveItemId || '').trim();
+      if (!itemId) return [];
 
-      const tracks = [];
-      for (const itemId of ARCHIVE_ITEMS) {
-        try {
-          const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(itemId)}`);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const files = Array.isArray(data.files) ? data.files : [];
-          const meta = data.metadata || {};
+      try {
+        const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(itemId)}`);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const files = Array.isArray(data.files) ? data.files : [];
+        const meta = data.metadata || {};
 
-          const lyricContents = {};
-          const lyricFiles = files.filter(f => /\.(lrc|srt|txt)$/i.test(f.name || '') && !/meta\.xml|files\.xml/i.test(f.name || ''));
-          for (const lf of lyricFiles) {
-            try {
-              const lRes = await fetch(`https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(lf.name)}`);
-              if (lRes.ok) {
-                const txt = await lRes.text();
-                const baseKey = lf.name.replace(/\.[^/.]+$/, '').toLowerCase();
-                lyricContents[baseKey] = txt.trim();
-              }
-            } catch (e) {}
-          }
-
-          const imgFile = files.find(f => /\.(jpe?g|png|webp)$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
-          const itemCover = imgFile
-            ? `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(imgFile.name)}`
-            : makeCoverDataUrl(meta.title || itemId);
-
-          const subjects = normalizeString(meta.subject);
-          const addedDate = normalizeString(meta.addeddate || meta.date).slice(0, 10);
-          const itemTitle = normalizeString(meta.title) || itemId;
-          const itemDesc = normalizeString(meta.description) || `Internet Archive item (${itemId}) • Audio streams on click`;
-
-          archiveSummary = {
-            title: itemTitle,
-            subtitle: itemDesc,
-            cover: itemCover,
-            tags: [
-              `ID: ${itemId}`,
-              subjects ? `Topics: ${subjects}` : '',
-              addedDate ? `Date: ${addedDate}` : '',
-              meta.creator ? `Uploader: ${normalizeString(meta.creator)}` : ''
-            ]
-          };
-
-          const mp3Files = files.filter(f => /\.mp3$/i.test(f.name || ''));
-          for (const mp3 of mp3Files) {
-            const parsed = parseArtistAndTitle(mp3, meta);
-            const mp3BaseKey = (mp3.name || '').replace(/\.[^/.]+$/, '').toLowerCase();
-            const matchedLyrics = lyricContents[mp3BaseKey] || lyricContents[parsed.title.toLowerCase()] || '';
-            const enriched = applyMetadataEnrichment(mp3.name, parsed, itemCover, matchedLyrics);
-
-            const detailParts = [];
-            if (mp3.album || meta.title) detailParts.push(mp3.album || meta.title);
-            if (mp3.length) detailParts.push(mp3.length);
-            if (mp3.genre) detailParts.push(mp3.genre);
-
-            tracks.push({
-              id: `ia:${itemId}/${mp3.name}`,
-              title: enriched.title,
-              artist: enriched.artist,
-              album: enriched.album,
-              metaLine: detailParts.join(' • '),
-              cover: enriched.cover,
-              hasRealCover: Boolean(imgFile),
-              lyrics: enriched.lyrics,
-              source: 'archive',
-              archiveUrl: `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(mp3.name)}`,
-              githubPath: `${FOLDER_NAME}/${mp3.name}`,
-              audio: null
-            });
-          }
-        } catch (err) {
-          console.warn(`Archive item lookup failed for ${itemId}:`, err);
+        const lyricContents = {};
+        const lyricFiles = files.filter(f => /\.(lrc|srt|txt)$/i.test(f.name || '') && !/meta\.xml|files\.xml/i.test(f.name || ''));
+        for (const lf of lyricFiles) {
+          try {
+            const lRes = await fetch(`https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(lf.name)}`);
+            if (lRes.ok) {
+              const txt = await lRes.text();
+              const baseKey = lf.name.replace(/\.[^/.]+$/, '').toLowerCase();
+              lyricContents[baseKey] = txt.trim();
+            }
+          } catch (e) {}
         }
+
+        const imgFile = files.find(f => /\.(jpe?g|png|webp)$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
+        const itemCover = imgFile
+          ? `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(imgFile.name)}`
+          : makeCoverDataUrl(meta.title || itemId);
+
+        const subjects = normalizeString(meta.subject);
+        const addedDate = normalizeString(meta.addeddate || meta.date).slice(0, 10);
+        const itemTitle = normalizeString(meta.title) || itemId;
+        const itemDesc = normalizeString(meta.description) || `Internet Archive item (${itemId}) • Audio streams on click`;
+
+        archiveSummary = {
+          title: itemTitle,
+          subtitle: itemDesc,
+          cover: itemCover,
+          tags: [
+            `ID: ${itemId}`,
+            subjects ? `Topics: ${subjects}` : '',
+            addedDate ? `Date: ${addedDate}` : '',
+            meta.creator ? `Uploader: ${normalizeString(meta.creator)}` : ''
+          ]
+        };
+
+        const tracks = [];
+        const mp3Files = files.filter(f => /\.mp3$/i.test(f.name || ''));
+        for (const mp3 of mp3Files) {
+          const parsed = parseArtistAndTitle(mp3, meta);
+          const mp3BaseKey = (mp3.name || '').replace(/\.[^/.]+$/, '').toLowerCase();
+          const matchedLyrics = lyricContents[mp3BaseKey] || lyricContents[parsed.title.toLowerCase()] || '';
+          const enriched = applyMetadataEnrichment(mp3.name, parsed, itemCover, matchedLyrics);
+
+          const detailParts = [];
+          if (mp3.album || meta.title) detailParts.push(mp3.album || meta.title);
+          if (mp3.length) detailParts.push(mp3.length);
+          if (mp3.genre) detailParts.push(mp3.genre);
+
+          tracks.push({
+            id: `ia:${itemId}/${mp3.name}`,
+            title: enriched.title,
+            artist: enriched.artist,
+            album: enriched.album,
+            metaLine: detailParts.join(' • '),
+            cover: enriched.cover,
+            hasRealCover: Boolean(imgFile),
+            lyrics: enriched.lyrics,
+            source: 'archive',
+            archiveUrl: `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(mp3.name)}`,
+            githubPath: `${FOLDER_NAME}/${mp3.name}`,
+            audio: null
+          });
+        }
+        return tracks;
+      } catch (err) {
+        console.warn(`Archive item lookup failed for ${itemId}:`, err);
+        return [];
       }
-      return tracks;
     }
 
-    async function loadFromGitHubBackup() {
+    async function loadFromGitHub() {
       const apiRes = await fetch(`https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${FOLDER_NAME}`);
       if (!apiRes.ok) throw new Error('GitHub API request failed');
 
@@ -606,12 +696,12 @@
           title: enriched.title,
           artist: enriched.artist,
           album: parsed.album,
-          metaLine: 'GitHub Backup',
+          metaLine: `${REPO_USER}/${REPO_NAME}`,
           cover: enriched.cover,
           hasRealCover: false,
           lyrics: enriched.lyrics,
           source: 'github',
-          archiveUrl: null,
+          archiveUrl: archiveItemId ? `https://archive.org/download/${encodeURIComponent(archiveItemId)}/${encodeURIComponent(file.name)}` : null,
           githubPath: `${FOLDER_NAME}/${file.name}`,
           audio: null
         };
@@ -619,33 +709,53 @@
     }
 
     function applyLibraryHeader() {
-      if (archiveSummary) {
+      if (activeSourceUsed === 'archive' && archiveSummary) {
         document.getElementById('feedTitle').textContent = archiveSummary.title;
         document.getElementById('feedSub').textContent = archiveSummary.subtitle;
         bannerImg.src = archiveSummary.cover || DEFAULT_COVER;
         bannerImg.onerror = () => { bannerImg.src = DEFAULT_COVER; };
         renderMetaTags(archiveSummary.tags);
       } else {
-        document.getElementById('feedTitle').textContent = "Octo Flow API";
-        document.getElementById('feedSub').textContent = "GitHub backup active • Audio streams on click";
+        document.getElementById('feedTitle').textContent = `${REPO_USER}/${REPO_NAME}`;
+        document.getElementById('feedSub').textContent = `GitHub repository (${FOLDER_NAME}) • Audio streams on click`;
         bannerImg.src = DEFAULT_COVER;
-        renderMetaTags(['Source: GitHub Backup']);
+        renderMetaTags([`Repo: ${REPO_USER}/${REPO_NAME}`, `Folder: ${FOLDER_NAME}`]);
       }
     }
 
     async function autoDiscoverLibrary() {
       activePlaylist = null;
       renderPlaylists();
-      trackGrid.innerHTML = '<div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Loading actual metadata from Internet Archive...</div>';
+      syncSourceUI();
+      trackGrid.innerHTML = `<div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Loading from ${primarySource === 'github' ? 'GitHub' : 'Internet Archive'}...</div>`;
 
       try {
-        let tracks = await loadFromInternetArchive();
+        let tracks = [];
 
-        if (tracks.length > 0) {
-          sourceBadge.textContent = `Active: Internet Archive (${tracks.length} tracks) • Backup: GitHub`;
+        if (primarySource === 'github') {
+          try {
+            tracks = await loadFromGitHub();
+          } catch (e) {
+            tracks = [];
+          }
+          if (tracks.length > 0) {
+            activeSourceUsed = 'github';
+            sourceBadge.textContent = `Active: GitHub (${tracks.length} tracks) • Backup: Archive`;
+          } else {
+            tracks = await loadFromInternetArchive();
+            activeSourceUsed = 'archive';
+            sourceBadge.textContent = `Active: Internet Archive Backup (${tracks.length} tracks)`;
+          }
         } else {
-          tracks = await loadFromGitHubBackup();
-          sourceBadge.textContent = `Active: GitHub Backup (${tracks.length} tracks)`;
+          tracks = await loadFromInternetArchive();
+          if (tracks.length > 0) {
+            activeSourceUsed = 'archive';
+            sourceBadge.textContent = `Active: Internet Archive (${tracks.length} tracks) • Backup: GitHub`;
+          } else {
+            tracks = await loadFromGitHub();
+            activeSourceUsed = 'github';
+            sourceBadge.textContent = `Active: GitHub Backup (${tracks.length} tracks)`;
+          }
         }
 
         libraryTracks = tracks;
@@ -667,12 +777,7 @@
     async function resolveAudioUrlOnDemand(track) {
       if (track.audio) return track.audio;
 
-      if (track.archiveUrl) {
-        track.audio = track.archiveUrl;
-        return track.audio;
-      }
-
-      if (track.githubPath) {
+      if (activeSourceUsed === 'github' && track.githubPath) {
         for (const buildUrl of GITHUB_BACKUP_CDNS) {
           const candidate = buildUrl(track.githubPath);
           try {
@@ -683,6 +788,16 @@
             }
           } catch (e) {}
         }
+        track.audio = GITHUB_BACKUP_CDNS[0](track.githubPath);
+        return track.audio;
+      }
+
+      if (track.archiveUrl) {
+        track.audio = track.archiveUrl;
+        return track.audio;
+      }
+
+      if (track.githubPath) {
         track.audio = GITHUB_BACKUP_CDNS[0](track.githubPath);
         return track.audio;
       }
@@ -701,6 +816,7 @@
     function openPlaylist(name) {
       activePlaylist = name;
       renderPlaylists();
+      showMainView('grid');
       currentTracks = userPlaylists[name].tracks || [];
       document.getElementById('feedTitle').textContent = name;
       document.getElementById('feedSub').textContent = `${currentTracks.length} songs`;
@@ -898,15 +1014,10 @@
     };
 
     lyricsToggleBtn.onclick = () => {
-      isLyricsMode = !isLyricsMode;
       if (isLyricsMode) {
-        lyricsToggleBtn.classList.add('active');
-        gridViewContainer.classList.add('hidden');
-        lyricsViewContainer.classList.remove('hidden');
+        showMainView('grid');
       } else {
-        lyricsToggleBtn.classList.remove('active');
-        lyricsViewContainer.classList.add('hidden');
-        gridViewContainer.classList.remove('hidden');
+        showMainView('lyrics');
       }
     };
 
@@ -936,11 +1047,32 @@
     }
 
     document.getElementById('navHome').onclick = () => {
-      if (isLyricsMode) lyricsToggleBtn.click();
+      showMainView('grid');
       loadLibraryView();
     };
 
+    document.getElementById('navSettings').onclick = () => {
+      syncSourceUI();
+      showMainView('settings');
+    };
+
+    document.getElementById('applySourceBtn').onclick = () => {
+      archiveItemId = archiveItemInput.value.trim() || 'ofa_20261121_202611';
+      localStorage.setItem('octo_archive_item', archiveItemId);
+      showMainView('grid');
+      autoDiscoverLibrary();
+    };
+
+    document.getElementById('quickSwapBtn').onclick = () => {
+      selectPrimarySource(primarySource === 'archive' ? 'github' : 'archive');
+      archiveItemId = archiveItemInput.value.trim() || 'ofa_20261121_202611';
+      localStorage.setItem('octo_archive_item', archiveItemId);
+      showMainView('grid');
+      autoDiscoverLibrary();
+    };
+
     searchInput.oninput = (e) => {
+      if (isSettingsMode) showMainView('grid');
       const term = e.target.value.toLowerCase();
       const source = activePlaylist ? userPlaylists[activePlaylist].tracks : libraryTracks;
       const filtered = source.filter(t =>
