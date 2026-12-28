@@ -3,131 +3,300 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clean Web Proxy</title>
+  <title>worker.js Viewer</title>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    body {
       margin: 0;
-      padding: 0;
-    }
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
+      padding: 20px;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #111;
-      color: #fff;
+      background: #0d1117;
+      color: #e6edf3;
     }
-    #loading {
+    .toolbar {
       display: flex;
-      justify-content: center;
       align-items: center;
-      height: 100%;
-      font-size: 1.1rem;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: none;
-      background: #fff;
+    h1 {
+      font-size: 1rem;
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #30363d;
+    }
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 82vh;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
     }
   </style>
 </head>
 <body>
-
-  <div id="loading">Loading clean version of the site...</div>
-  <!-- sandbox attribute with NO 'allow-scripts' blocks ALL JavaScript (ads, redirects, trackers) -->
-  <iframe id="proxyFrame" sandbox="allow-same-origin allow-forms"></iframe>
+  <div class="toolbar">
+    <h1>worker.js</h1>
+    <div class="actions">
+      <button id="copyBtn" type="button">Copy</button>
+      <button id="downloadBtn" type="button">Download worker.js</button>
+    </div>
+  </div>
+  <pre><code id="workerCode"></code></pre>
 
   <script>
-    // =================================================================
-    // 👇 CHANGE THIS VARIABLE TO THE WEBSITE YOU WANT TO PROXY
-    // =================================================================
-    const TARGET_URL = "https://gummyflix.cc/";
-    // =================================================================
+    const WORKER_JS = String.raw`// =================================================================
+// 👇 CHANGE THIS VARIABLE TO THE WEBSITE YOU WANT TO PROXY
+// =================================================================
+const TARGET_URL = "https://web.cloudmoonapp.com";
+// =================================================================
 
-    // Free public CORS proxy to fetch the raw HTML
-    const CORS_PROXY = "https://api.allorigins.win/raw?url=";
+const BLOCKED_PATTERNS = [
+  "googlesyndication.com",
+  "doubleclick.net",
+  "googleadservices.com",
+  "google-analytics.com",
+  "googletagmanager.com",
+  "googletagservices.com",
+  "adservice.google.com",
+  "pagead2.googlesyndication.com",
+  "tpc.googlesyndication.com",
+  "ads.google.com",
+  "ads-twitter.com",
+  "ads.facebook.com",
+  "an.facebook.com",
+  "adnxs.com",
+  "advertising.com",
+  "outbrain.com",
+  "taboola.com",
+  "criteo.com",
+  "pubmatic.com",
+  "rubiconproject.com",
+  "openx.net",
+  "adsafeprotected.com",
+  "moatads.com",
+  "scorecardresearch.com",
+  "/ads/",
+  "/ad/",
+  "/advert/",
+  "/advertisement/",
+  "/adsense/",
+  "/adserver/",
+  "/analytics/",
+  "prebid",
+  "advertis",
+  "banner",
+  "popup"
+];
 
-    async function loadProxiedSite() {
-      const loadingEl = document.getElementById("loading");
-      const iframe = document.getElementById("proxyFrame");
+function isBlockedUrl(url) {
+  const lower = String(url).toLowerCase();
+  return BLOCKED_PATTERNS.some((p) => lower.includes(p));
+}
 
-      try {
-        const response = await fetch(CORS_PROXY + encodeURIComponent(TARGET_URL));
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const targetOrigin = new URL(TARGET_URL);
+
+    if (url.pathname === "/" || url.pathname === "") {
+      return new Response(getShellHTML(TARGET_URL), {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Permissions-Policy":
+            "accelerometer=*, gyroscope=*, camera=*, microphone=*, geolocation=*, hid=*, midi=*, clipboard-read=*, clipboard-write=*, xr-spatial-tracking=*, gamepad=*"
         }
-
-        const rawHtml = await response.text();
-
-        // Parse the fetched HTML into a document we can safely modify
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(rawHtml, "text/html");
-
-        // 1. Remove ALL <script> and <noscript> tags
-        doc.querySelectorAll("script, noscript").forEach(el => el.remove());
-
-        // 2. Remove meta refresh redirects (e.g., <meta http-equiv="refresh" ...>)
-        doc.querySelectorAll('meta[http-equiv="refresh"]').forEach(el => el.remove());
-
-        // 3. Remove common tracking pixels (1x1 images) and ad iframes
-        doc.querySelectorAll("iframe").forEach(el => el.remove());
-        doc.querySelectorAll("img").forEach(img => {
-          const w = img.getAttribute("width");
-          const h = img.getAttribute("height");
-          if (w === "1" || h === "1") {
-            img.remove();
-          }
-        });
-
-        // 4. Strip inline JavaScript event handlers (onclick, onload, onerror, etc.)
-        const allElements = doc.querySelectorAll("*");
-        allElements.forEach(el => {
-          [...el.attributes].forEach(attr => {
-            if (attr.name.toLowerCase().startsWith("on")) {
-              el.removeAttribute(attr.name);
-            }
-            // Neutralize javascript: links
-            if (
-              (attr.name === "href" || attr.name === "src") &&
-              attr.value.trim().toLowerCase().startsWith("javascript:")
-            ) {
-              el.setAttribute(attr.name, "#");
-            }
-          });
-        });
-
-        // 5. Inject a <base> tag so images, CSS, and relative links still resolve properly
-        const base = doc.createElement("base");
-        base.href = TARGET_URL;
-        if (doc.head) {
-          doc.head.prepend(base);
-        } else {
-          const head = doc.createElement("head");
-          head.appendChild(base);
-          doc.documentElement.prepend(head);
-        }
-
-        // 6. Add a strict Content-Security-Policy (CSP) meta tag as an extra lock against JS
-        const cspMeta = doc.createElement("meta");
-        cspMeta.httpEquiv = "Content-Security-Policy";
-        cspMeta.content = "script-src 'none';";
-        doc.head.prepend(cspMeta);
-
-        // Render the cleaned HTML inside the sandboxed iframe
-        iframe.srcdoc = doc.documentElement.outerHTML;
-        iframe.style.display = "block";
-        loadingEl.style.display = "none";
-
-      } catch (err) {
-        loadingEl.innerHTML = `Failed to load website.<br><small style="color:#aaa; margin-top:8px; display:block;">${err.message}</small>`;
-        console.error("Proxy error:", err);
-      }
+      });
     }
 
-    loadProxiedSite();
+    let upstreamUrl;
+    if (url.pathname.startsWith("/proxy/")) {
+      const encoded = url.pathname.slice("/proxy/".length);
+      try {
+        upstreamUrl = decodeURIComponent(encoded) + url.search;
+      } catch {
+        return new Response("Invalid proxy URL", { status: 400 });
+      }
+    } else {
+      upstreamUrl = targetOrigin.origin + url.pathname + url.search;
+    }
+
+    if (isBlockedUrl(upstreamUrl)) {
+      return new Response("", { status: 204 });
+    }
+
+    const reqHeaders = new Headers(request.headers);
+    reqHeaders.set("Host", new URL(upstreamUrl).host);
+    reqHeaders.delete("cf-connecting-ip");
+    reqHeaders.delete("cf-ray");
+    reqHeaders.delete("x-forwarded-proto");
+    reqHeaders.delete("x-real-ip");
+
+    if (!reqHeaders.has("User-Agent")) {
+      reqHeaders.set(
+        "User-Agent",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+      );
+    }
+
+    let upstreamRes;
+    try {
+      upstreamRes = await fetch(
+        new Request(upstreamUrl, {
+          method: request.method,
+          headers: reqHeaders,
+          body: ["GET", "HEAD"].includes(request.method) ? null : request.body,
+          redirect: "follow"
+        })
+      );
+    } catch (err) {
+      return new Response("Failed to fetch upstream: " + err.message, { status: 502 });
+    }
+
+    const contentType = upstreamRes.headers.get("Content-Type") || "";
+    const resHeaders = new Headers(upstreamRes.headers);
+    resHeaders.set("Access-Control-Allow-Origin", "*");
+    resHeaders.delete("Content-Security-Policy");
+    resHeaders.delete("X-Frame-Options");
+    resHeaders.delete("Frame-Options");
+
+    if (contentType.includes("text/html")) {
+      let html = await upstreamRes.text();
+      html = stripAdsAndRedirects(html, TARGET_URL);
+      return new Response(html, {
+        status: upstreamRes.status,
+        headers: resHeaders
+      });
+    }
+
+    if (contentType.includes("javascript") && isBlockedUrl(upstreamUrl)) {
+      return new Response("// Blocked", {
+        status: 200,
+        headers: { "Content-Type": "application/javascript" }
+      });
+    }
+
+    return new Response(upstreamRes.body, {
+      status: upstreamRes.status,
+      headers: resHeaders
+    });
+  }
+};
+
+function stripAdsAndRedirects(html, baseUrl) {
+  html = html
+    .replace(/<script[^>]*(googlesyndication|adsbygoogle|google-analytics|googletagmanager|doubleclick|criteo|taboola|outbrain)[^>]*>[\\s\\S]*?<\\/script>/gi, "")
+    .replace(/<iframe[^>]*(googlesyndication|doubleclick)[^>]*>[\\s\\S]*?<\\/iframe>/gi, "")
+    .replace(/<ins[^>]*adsbygoogle[^>]*>[\\s\\S]*?<\\/ins>/gi, "")
+    .replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
+
+  const guard = \`
+<style>
+  .a-div-horizontal, .a-div-vertical, .a-div-placeholder, .a-div-box, [id*="google_ads"], .adsbygoogle {
+    display: none !important;
+  }
+</style>
+<base href="\${baseUrl}">
+<script>
+(function () {
+  const blocked = \${JSON.stringify(BLOCKED_PATTERNS)};
+  const isBlocked = (u) => typeof u === "string" && blocked.some((p) => u.toLowerCase().includes(p));
+
+  const origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    const u = typeof input === "string" ? input : input && input.url;
+    if (isBlocked(u)) return Promise.reject(new Error("Blocked"));
+    return origFetch.apply(this, arguments);
+  };
+
+  const origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, u) {
+    if (isBlocked(u)) return;
+    return origOpen.apply(this, arguments);
+  };
+
+  window.open = function () {
+    return null;
+  };
+})();
+<\\/script>\`;
+
+  if (html.includes("</head>")) {
+    return html.replace("</head>", guard + "</head>");
+  }
+  return guard + html;
+}
+
+function getShellHTML(targetUrl) {
+  return \`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proxy View</title>
+  <style>
+    html, body, iframe { margin: 0; padding: 0; width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <iframe
+    src="/proxy/\${encodeURIComponent(targetUrl)}"
+    sandbox="allow-forms allow-modals allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-pointer-lock"
+    allow="accelerometer; camera; encrypted-media; geolocation; gyroscope; hid; microphone; midi; clipboard-read; clipboard-write; xr-spatial-tracking; gamepad"
+  ></iframe>
+</body>
+</html>\`;
+}`;
+
+    const codeEl = document.getElementById("workerCode");
+    codeEl.textContent = WORKER_JS;
+
+    const copyBtn = document.getElementById("copyBtn");
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(WORKER_JS);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
+      } catch {
+        copyBtn.textContent = "Copy failed";
+        setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([WORKER_JS], { type: "application/javascript" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "worker.js";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
   </script>
 </body>
 </html>
