@@ -1,31 +1,133 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Full Screen Iframe</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean Web Proxy</title>
   <style>
-    /* Remove default browser margins and hide global scrollbars */
-    html, body {
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+    body, html {
       width: 100%;
       height: 100%;
-      overflow: hidden; 
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111;
+      color: #fff;
     }
-
-    /* Force the iframe to fill the exact viewport dimensions */
+    #loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      font-size: 1.1rem;
+    }
     iframe {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       border: none;
-      display: block; /* Eliminates the default inline bottom gap */
+      display: none;
+      background: #fff;
     }
   </style>
 </head>
 <body>
 
-  <iframe src="https://gummyflix.cc"></iframe>
+  <div id="loading">Loading clean version of the site...</div>
+  <!-- sandbox attribute with NO 'allow-scripts' blocks ALL JavaScript (ads, redirects, trackers) -->
+  <iframe id="proxyFrame" sandbox="allow-same-origin allow-forms"></iframe>
 
+  <script>
+    // =================================================================
+    // 👇 CHANGE THIS VARIABLE TO THE WEBSITE YOU WANT TO PROXY
+    // =================================================================
+    const TARGET_URL = "https://gummyflix.cc/";
+    // =================================================================
+
+    // Free public CORS proxy to fetch the raw HTML
+    const CORS_PROXY = "https://api.allorigins.win/raw?url=";
+
+    async function loadProxiedSite() {
+      const loadingEl = document.getElementById("loading");
+      const iframe = document.getElementById("proxyFrame");
+
+      try {
+        const response = await fetch(CORS_PROXY + encodeURIComponent(TARGET_URL));
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const rawHtml = await response.text();
+
+        // Parse the fetched HTML into a document we can safely modify
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(rawHtml, "text/html");
+
+        // 1. Remove ALL <script> and <noscript> tags
+        doc.querySelectorAll("script, noscript").forEach(el => el.remove());
+
+        // 2. Remove meta refresh redirects (e.g., <meta http-equiv="refresh" ...>)
+        doc.querySelectorAll('meta[http-equiv="refresh"]').forEach(el => el.remove());
+
+        // 3. Remove common tracking pixels (1x1 images) and ad iframes
+        doc.querySelectorAll("iframe").forEach(el => el.remove());
+        doc.querySelectorAll("img").forEach(img => {
+          const w = img.getAttribute("width");
+          const h = img.getAttribute("height");
+          if (w === "1" || h === "1") {
+            img.remove();
+          }
+        });
+
+        // 4. Strip inline JavaScript event handlers (onclick, onload, onerror, etc.)
+        const allElements = doc.querySelectorAll("*");
+        allElements.forEach(el => {
+          [...el.attributes].forEach(attr => {
+            if (attr.name.toLowerCase().startsWith("on")) {
+              el.removeAttribute(attr.name);
+            }
+            // Neutralize javascript: links
+            if (
+              (attr.name === "href" || attr.name === "src") &&
+              attr.value.trim().toLowerCase().startsWith("javascript:")
+            ) {
+              el.setAttribute(attr.name, "#");
+            }
+          });
+        });
+
+        // 5. Inject a <base> tag so images, CSS, and relative links still resolve properly
+        const base = doc.createElement("base");
+        base.href = TARGET_URL;
+        if (doc.head) {
+          doc.head.prepend(base);
+        } else {
+          const head = doc.createElement("head");
+          head.appendChild(base);
+          doc.documentElement.prepend(head);
+        }
+
+        // 6. Add a strict Content-Security-Policy (CSP) meta tag as an extra lock against JS
+        const cspMeta = doc.createElement("meta");
+        cspMeta.httpEquiv = "Content-Security-Policy";
+        cspMeta.content = "script-src 'none';";
+        doc.head.prepend(cspMeta);
+
+        // Render the cleaned HTML inside the sandboxed iframe
+        iframe.srcdoc = doc.documentElement.outerHTML;
+        iframe.style.display = "block";
+        loadingEl.style.display = "none";
+
+      } catch (err) {
+        loadingEl.innerHTML = `Failed to load website.<br><small style="color:#aaa; margin-top:8px; display:block;">${err.message}</small>`;
+        console.error("Proxy error:", err);
+      }
+    }
+
+    loadProxiedSite();
+  </script>
 </body>
 </html>
