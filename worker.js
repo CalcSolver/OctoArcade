@@ -1,7 +1,7 @@
 // =================================================================
 // 👇 CHANGE THIS VARIABLE TO THE WEBSITE YOU WANT TO PROXY
 // =================================================================
-const TARGET_URL = "https://web.cloudmoonapp.com";
+const TARGET_URL = "https://gummyflix.cc/";
 // =================================================================
 
 const BLOCKED_PATTERNS = [
