@@ -3,174 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Octo Music - Archive & GitHub Switcher</title>
+  <title>Octo Music - Multi-Source & Instant Cache</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     :root {
-      --bg-base: #000000;
+      --bg-base: #050505;
       --bg-surface: #121212;
-      --bg-highlight: #282828;
+      --bg-elevated: #181818;
+      --bg-highlight: #242424;
       --primary: #1db954;
       --primary-hover: #1ed760;
       --text-main: #ffffff;
-      --text-sub: #b3b3b3;
-      --border-color: #222222;
+      --text-sub: #a7a7a7;
+      --border: #222222;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg-base); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    body { background: var(--bg-base); color: var(--text-main); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
-    .app-container { display: flex; flex: 1; height: calc(100vh - 90px); overflow: hidden; padding: 8px; gap: 8px; }
+    .app-container { display: flex; flex: 1; height: calc(100vh - 92px); padding: 8px; gap: 8px; overflow: hidden; }
 
     /* Sidebar */
-    .sidebar { width: 240px; background-color: var(--bg-surface); border-radius: 8px; padding: 20px 14px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
-    .brand { font-size: 18px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+    .sidebar { width: 252px; background: var(--bg-surface); border-radius: 10px; padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; border: 1px solid var(--border); }
+    .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; padding: 0 4px; }
     .brand i { color: var(--primary); font-size: 22px; }
-    
-    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .nav-item { color: var(--text-sub); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 4px; transition: color 0.2s; }
-    .nav-item:hover, .nav-item.active { color: var(--text-main); }
-    .nav-item.active { background: #242424; }
 
-    .sidebar-divider { height: 1px; background: var(--border-color); margin: 4px 0; }
-    
-    .action-btn { width: 100%; padding: 10px; border-radius: 20px; border: none; background: var(--primary); color: #000; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.1s; }
-    .action-btn:hover { transform: scale(1.02); background: var(--primary-hover); }
+    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item { color: var(--text-sub); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; gap: 12px; align-items: center; padding: 9px 12px; border-radius: 8px; transition: 0.15s; }
+    .nav-item:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
+    .nav-item.active { color: var(--text-main); background: var(--bg-highlight); }
 
-    .user-playlists-section h4 { font-size: 11px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 700; }
-    .playlist-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-    .playlist-item { color: var(--text-sub); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 10px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; transition: color 0.2s; }
-    .playlist-item:hover, .playlist-item.active { color: var(--text-main); background: #1a1a1a; }
-    .playlist-item .pl-info { display: flex; align-items: center; gap: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .playlist-item img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; }
+    .divider { height: 1px; background: var(--border); }
 
-    /* Main Content Area */
-    .main-content { flex: 1; background: linear-gradient(to bottom, #203529 0%, var(--bg-surface) 320px); border-radius: 8px; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
-    
+    .btn-primary { width: 100%; padding: 10px 14px; border-radius: 999px; border: none; background: var(--primary); color: #000; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: 0.15s; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-ghost { padding: 9px 14px; border-radius: 999px; border: 1px solid #303030; background: #1c1c1c; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: 0.15s; }
+    .btn-ghost:hover { background: #262626; }
+
+    .section-label { font-size: 11px; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.9px; font-weight: 700; padding: 0 6px; margin-bottom: 6px; }
+    .playlist-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+    .playlist-item { color: var(--text-sub); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .playlist-item:hover, .playlist-item.active { color: #fff; background: var(--bg-highlight); }
+    .pl-info { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .pl-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .playlist-item img { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; flex-shrink: 0; }
+    .pl-actions { display: flex; gap: 2px; }
+    .icon-mini { background: none; border: none; color: var(--text-sub); cursor: pointer; padding: 4px; border-radius: 4px; font-size: 11px; }
+    .icon-mini:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+    .account-pill { margin-top: auto; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .account-pill:hover { border-color: #383838; }
+    .account-name { font-size: 12px; font-weight: 700; }
+    .account-sub { font-size: 10px; color: var(--text-sub); }
+
+    /* Main Content */
+    .main { flex: 1; background: linear-gradient(180deg, #1b2f24 0%, var(--bg-surface) 280px); border-radius: 10px; border: 1px solid var(--border); overflow-y: auto; padding: 22px 28px; display: flex; flex-direction: column; gap: 20px; }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .search-box { position: relative; width: 320px; max-width: 100%; }
-    .search-box input { width: 100%; padding: 10px 16px 10px 38px; border-radius: 500px; border: none; background: #242424; color: var(--text-main); font-size: 13px; outline: none; }
-    .search-box input:focus { outline: 2px solid #fff; }
+    .search-box input { width: 100%; padding: 10px 16px 10px 38px; border-radius: 999px; border: 1px solid transparent; background: #222; color: #fff; font-size: 13px; outline: none; }
+    .search-box input:focus { border-color: rgba(255,255,255,0.4); }
     .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-sub); font-size: 13px; }
 
-    .source-badge { font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(29, 185, 84, 0.14); color: var(--primary); border: 1px solid rgba(29, 185, 84, 0.35); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill { font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(29, 185, 84, 0.14); color: var(--primary); border: 1px solid rgba(29, 185, 84, 0.35); }
 
-    .hero-banner { display: flex; align-items: center; gap: 24px; margin-bottom: 28px; }
-    .hero-banner img { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,0.5); background: #181818; flex-shrink: 0; }
-    .hero-banner h1 { font-size: 32px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.5px; }
-    .hero-banner p { color: var(--text-sub); font-size: 13px; line-height: 1.4; }
-    .meta-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .meta-tag { font-size: 11px; color: var(--text-main); background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 4px; }
+    .hero { display: flex; align-items: center; gap: 22px; }
+    .hero img { width: 112px; height: 112px; border-radius: 10px; object-fit: cover; background: var(--bg-elevated); box-shadow: 0 10px 26px rgba(0,0,0,0.45); flex-shrink: 0; }
+    .hero h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 4px; }
+    .hero p { font-size: 13px; color: var(--text-sub); line-height: 1.4; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tag { font-size: 11px; background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 999px; color: #e5e5e5; }
 
-    /* View Containers */
-    .view-container { display: flex; flex-direction: column; gap: 20px; }
-    .view-container.hidden { display: none; }
-
-    /* Settings View */
-    .settings-card { background: #181818; border: 1px solid var(--border-color); border-radius: 8px; padding: 24px; max-width: 640px; display: flex; flex-direction: column; gap: 18px; }
-    .settings-card h2 { font-size: 20px; font-weight: 800; }
-    .settings-card p { font-size: 13px; color: var(--text-sub); line-height: 1.5; }
-    .source-toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .source-option { background: #121212; border: 2px solid #2a2a2a; border-radius: 8px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.2s, background 0.2s; }
-    .source-option:hover { border-color: #444; background: #1a1a1a; }
-    .source-option.active { border-color: var(--primary); background: rgba(29, 185, 84, 0.08); }
-    .source-option .opt-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .source-option .opt-sub { font-size: 12px; color: var(--text-sub); }
-    .settings-row { display: flex; flex-direction: column; gap: 6px; }
-    .settings-row label { font-size: 12px; font-weight: 700; color: var(--text-sub); }
-    .settings-row input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid #2a2a2a; background: #121212; color: #fff; font-size: 13px; outline: none; }
-    .settings-row input:focus { border-color: var(--primary); }
-    .settings-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .secondary-btn { padding: 10px 16px; border-radius: 20px; border: 1px solid #333; background: #242424; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
-    .secondary-btn:hover { background: #2f2f2f; }
+    .view { display: flex; flex-direction: column; gap: 18px; }
+    .hidden { display: none !important; }
 
     /* Track Grid */
-    .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
-    .track-card { background: #181818; padding: 14px; border-radius: 6px; cursor: pointer; transition: background 0.2s; position: relative; display: flex; flex-direction: column; }
-    .track-card:hover { background: #282828; }
-    
-    .card-img-wrap { position: relative; width: 100%; aspect-ratio: 1/1; border-radius: 4px; overflow: hidden; margin-bottom: 12px; background: #141414; }
-    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    
-    .play-btn-overlay { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; opacity: 0; transform: translateY(8px); transition: all 0.2s ease; box-shadow: 0 8px 16px rgba(0,0,0,0.3); }
-    .track-card:hover .play-btn-overlay { opacity: 1; transform: translateY(0); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
+    .card { background: var(--bg-elevated); border: 1px solid transparent; border-radius: 10px; padding: 12px; cursor: pointer; transition: 0.15s; position: relative; display: flex; flex-direction: column; }
+    .card:hover { background: #222; border-color: #323232; }
+    .img-wrap { position: relative; width: 100%; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden; margin-bottom: 10px; background: #101010; }
+    .img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .play-float { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #000; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(6px); transition: 0.18s; box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
+    .card:hover .play-float { opacity: 1; transform: translateY(0); }
 
-    .add-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transition: opacity 0.2s; z-index: 5; }
-    .track-card:hover .add-btn { opacity: 1; }
-    .add-btn:hover { background: var(--primary); color: #000; }
+    .card-btns { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: 0.15s; z-index: 4; }
+    .card:hover .card-btns { opacity: 1; }
+    .card-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(0,0,0,0.75); color: #fff; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+    .card-btn:hover, .card-btn.cached { background: var(--primary); color: #000; }
 
-    .card-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-    .card-artist { font-size: 12px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-meta { font-size: 11px; color: #8c8c8c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .card-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .card-fmt { font-size: 10px; color: #8c8c8c; margin-top: 4px; display: flex; justify-content: space-between; gap: 6px; }
 
-    /* Lyrics View Styling */
-    .lyrics-view { background: linear-gradient(180deg, #1e1e1e 0%, #121212 100%); border-radius: 8px; padding: 40px; min-height: 350px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-    .lyrics-title { font-size: 16px; color: var(--primary); font-weight: 700; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px; }
-    .lyrics-content { font-size: 22px; font-weight: 800; line-height: 1.8; color: #fff; max-width: 600px; white-space: pre-line; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    /* Lyrics */
+    .lyrics-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 28px; display: flex; flex-direction: column; gap: 16px; max-width: 760px; width: 100%; margin: 0 auto; }
+    .lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .lyrics-text { font-size: 18px; font-weight: 700; line-height: 1.8; white-space: pre-line; text-align: center; min-height: 180px; }
+    .lyrics-box textarea { width: 100%; min-height: 200px; border-radius: 8px; border: 1px solid #333; background: #0d0d0d; color: #fff; padding: 12px; font-size: 13px; line-height: 1.6; resize: vertical; outline: none; }
+
+    /* Settings */
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .panel { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .panel h3 { font-size: 16px; font-weight: 800; }
+    .panel p { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+    .choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .choice { background: #121212; border: 1.5px solid #2a2a2a; border-radius: 8px; padding: 11px 10px; cursor: pointer; text-align: left; }
+    .choice.active { border-color: var(--primary); background: rgba(29, 185, 84, 0.1); }
+    .choice strong { display: block; font-size: 12px; }
+    .choice span { font-size: 10px; color: var(--text-sub); }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--text-sub); }
+    .field input, .field select, .field textarea { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #2d2d2d; background: #0f0f0f; color: #fff; font-size: 12px; outline: none; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+    .list-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: #232323; border: 1px solid #343434; border-radius: 999px; padding: 5px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 6px; }
+    .chip button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 11px; }
+    .chip button:hover { color: #fff; }
+    .row-inline { display: flex; gap: 8px; }
 
     /* Modals */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; }
-    .modal { background: #282828; border: 1px solid var(--border-color); padding: 24px; border-radius: 8px; width: 320px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 16px 32px rgba(0,0,0,0.8); }
-    .modal h3 { font-size: 16px; font-weight: 700; }
-    .modal select, .modal input[type="text"], .modal input[type="file"] { width: 100%; padding: 10px; border-radius: 4px; border: none; background: #121212; color: #fff; font-size: 13px; outline: none; }
-    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-    .modal-btns button { padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; border: none; }
-    .btn-cancel { background: transparent; color: var(--text-sub); }
-    .btn-cancel:hover { color: #fff; }
-    .btn-confirm { background: var(--primary); color: #000; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: #222; border: 1px solid #353535; border-radius: 12px; padding: 22px; width: 340px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px; }
+    .modal h3 { font-size: 16px; font-weight: 800; }
+    .modal input, .modal select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #383838; background: #121212; color: #fff; font-size: 13px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
-    /* Bottom Player Bar */
-    .player-bar { height: 90px; background: var(--bg-base); border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
-    .player-left { display: flex; align-items: center; gap: 14px; width: 30%; min-width: 0; }
-    .player-left img { width: 56px; height: 56px; border-radius: 4px; object-fit: cover; background: #181818; flex-shrink: 0; }
-    .player-left > div { min-width: 0; }
-    .player-left .title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .player-left .artist { font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    /* Player */
+    .player { height: 92px; background: var(--bg-base); border-top: 1px solid var(--border); padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .p-left { display: flex; align-items: center; gap: 12px; width: 30%; min-width: 0; }
+    .p-left img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; background: var(--bg-elevated); flex-shrink: 0; }
+    .p-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-sub { font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .player-center { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40%; }
-    .controls { display: flex; gap: 20px; align-items: center; }
-    .controls button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 16px; transition: color 0.2s; }
-    .controls button:hover { color: var(--text-main); }
-    .controls .play-pause { width: 36px; height: 36px; background: #fff; color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: transform 0.1s; }
-    .controls .play-pause:hover { transform: scale(1.05); }
+    .p-center { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 40%; }
+    .controls { display: flex; align-items: center; gap: 18px; }
+    .controls button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 15px; }
+    .controls button:hover { color: #fff; }
+    .controls .play-main { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .prog-row { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 440px; font-size: 11px; color: var(--text-sub); }
+    .prog-bar { flex: 1; height: 4px; background: #3f3f3f; border-radius: 999px; cursor: pointer; overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: #fff; }
 
-    .progress-track { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 450px; font-size: 11px; color: var(--text-sub); font-weight: 600; }
-    .progress-bar { flex: 1; height: 4px; background: #4d4d4d; border-radius: 2px; cursor: pointer; position: relative; overflow: hidden; }
-    .progress-fill { height: 100%; background: #fff; width: 0%; border-radius: 2px; transition: background 0.2s; }
-    .progress-bar:hover .progress-fill { background: var(--primary); }
+    .p-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 30%; }
+    .p-right select { background: #222; color: #fff; border: 1px solid #333; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .p-right button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 15px; }
+    .p-right button.active { color: var(--primary); }
 
-    .player-right { display: flex; align-items: center; justify-content: flex-end; gap: 14px; width: 30%; }
-    .speed-select { background: #242424; color: var(--text-main); border: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; outline: none; }
-    .lyrics-toggle-btn { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 16px; transition: color 0.2s; }
-    .lyrics-toggle-btn:hover, .lyrics-toggle-btn.active { color: var(--primary); }
-    
-    .state-msg { text-align: center; grid-column: 1 / -1; padding: 60px 0; color: var(--text-sub); font-size: 14px; }
+    .state { grid-column: 1 / -1; text-align: center; padding: 54px 12px; color: var(--text-sub); font-size: 13px; }
   </style>
 </head>
 <body>
 
   <!-- Modal: Add to Playlist -->
-  <div class="modal-overlay" id="addPlaylistModal">
+  <div class="modal-bg" id="addModal">
     <div class="modal">
       <h3>Add to Playlist</h3>
-      <select id="modalPlaylistSelect"></select>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
-        <button class="btn-confirm" id="modalConfirmBtn">Add</button>
+      <select id="addPlaylistSelect"></select>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal('addModal')">Cancel</button>
+        <button class="btn-primary" style="width:auto;" id="confirmAddBtn">Add</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Create Playlist -->
-  <div class="modal-overlay" id="createPlaylistModal">
+  <!-- Modal: Create / Edit Playlist -->
+  <div class="modal-bg" id="playlistModal">
     <div class="modal">
-      <h3>Create Playlist</h3>
-      <input type="text" id="newPlaylistNameInput" placeholder="Playlist name..." />
-      <label style="font-size: 11px; color: var(--text-sub);">Cover Image (Optional):</label>
-      <input type="file" id="playlistImageInput" accept="image/*" />
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeCreateModal()">Cancel</button>
-        <button class="btn-confirm" id="confirmCreatePlaylistBtn">Save</button>
+      <h3 id="playlistModalTitle">Create Playlist</h3>
+      <input type="text" id="playlistNameInput" placeholder="Playlist name..." />
+      <label style="font-size:11px;color:var(--text-sub);">Cover Image (Optional)</label>
+      <input type="file" id="playlistCoverInput" accept="image/*" />
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal('playlistModal')">Cancel</button>
+        <button class="btn-primary" style="width:auto;" id="savePlaylistBtn">Save</button>
       </div>
     </div>
   </div>
@@ -182,909 +189,768 @@
         <li class="nav-item active" id="navHome"><i class="fa-solid fa-house"></i> Home</li>
         <li class="nav-item" id="navSettings"><i class="fa-solid fa-gear"></i> Settings</li>
       </ul>
-      <div class="sidebar-divider"></div>
-      <button class="action-btn" id="openCreateModalBtn"><i class="fa-solid fa-plus"></i> Create Playlist</button>
-      <div class="user-playlists-section" style="margin-top: 12px;">
-        <h4>Playlists</h4>
+      <div class="divider"></div>
+      <button class="btn-primary" id="openCreatePlaylistBtn"><i class="fa-solid fa-plus"></i> Create Playlist</button>
+      <div>
+        <div class="section-label">Playlists</div>
         <ul class="playlist-list" id="playlistList"></ul>
+      </div>
+      <div class="account-pill" id="sidebarAccountBtn" title="Open Account & Social in Settings">
+        <div>
+          <div class="account-name" id="sidebarAccountName">Guest Account</div>
+          <div class="account-sub" id="sidebarAccountStats">0 friends • 0 following</div>
+        </div>
+        <i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-sub);"></i>
       </div>
     </aside>
 
-    <main class="main-content">
+    <main class="main">
       <div class="top-bar">
         <div class="search-box">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" id="searchInput" placeholder="What do you want to play?" />
+          <input type="text" id="searchInput" placeholder="Search songs, artists, albums..." />
         </div>
-        <div class="source-badge" id="sourceBadge">Primary: Internet Archive • Backup: GitHub</div>
+        <div class="top-actions">
+          <span class="pill" id="sourcePill">Multi-Source</span>
+          <span class="pill" id="cachePill">Cache: 0 songs</span>
+          <button class="btn-ghost" id="cacheAllBtn"><i class="fa-solid fa-bolt"></i> Cache All</button>
+        </div>
       </div>
 
-      <div class="hero-banner" id="heroBanner">
-        <img id="bannerImg" src="" alt="Library Cover" />
+      <div class="hero" id="heroSection">
+        <img id="heroImg" src="" alt="Cover" />
         <div>
-          <h1 id="feedTitle">Octo Flow API</h1>
-          <p id="feedSub">Loading actual metadata from selected primary source</p>
-          <div class="meta-tags" id="archiveMetaTags"></div>
+          <h1 id="heroTitle">Octo Music</h1>
+          <p id="heroSub">Loading tracks from configured sources...</p>
+          <div class="tags" id="heroTags"></div>
         </div>
       </div>
 
       <!-- Grid View -->
-      <div class="view-container" id="gridViewContainer">
-        <div class="track-grid" id="trackGrid">
-          <div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Fetching actual metadata...</div>
+      <div class="view" id="gridView">
+        <div class="grid" id="trackGrid">
+          <div class="state"><i class="fa-solid fa-spinner fa-spin"></i> Loading library...</div>
         </div>
       </div>
 
       <!-- Lyrics View -->
-      <div class="view-container hidden" id="lyricsViewContainer">
-        <div class="lyrics-view">
-          <div class="lyrics-title">Synchronized Lyrics</div>
-          <div class="lyrics-content" id="lyricsText">Select a song to display live lyrics.</div>
+      <div class="view hidden" id="lyricsView">
+        <div class="lyrics-box">
+          <div class="lyrics-head">
+            <div>
+              <div style="font-size:11px;color:var(--primary);font-weight:800;text-transform:uppercase;">Lyrics</div>
+              <div style="font-size:16px;font-weight:800;" id="lyricsTrackLabel">No track selected</div>
+            </div>
+            <button class="btn-ghost" id="toggleEditLyricsBtn"><i class="fa-solid fa-pen"></i> Edit Lyrics</button>
+          </div>
+          <div class="lyrics-text" id="lyricsDisplay">Select a song to view lyrics.</div>
+          <div id="lyricsEditorWrap" class="hidden">
+            <textarea id="lyricsEditor" placeholder="Paste or type lyrics here..."></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+              <button class="btn-ghost" id="cancelLyricsBtn">Cancel</button>
+              <button class="btn-primary" style="width:auto;" id="saveLyricsBtn">Save Lyrics</button>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Settings View -->
-      <div class="view-container hidden" id="settingsViewContainer">
-        <div class="settings-card">
-          <h2>Source Settings</h2>
-          <p>Choose which source loads first. If the primary source returns no tracks or fails, the other source acts as backup.</p>
-
-          <div class="source-toggle-group">
-            <div class="source-option active" id="optArchive" onclick="selectPrimarySource('archive')">
-              <div class="opt-title"><i class="fa-solid fa-landmark"></i> Internet Archive Primary</div>
-              <div class="opt-sub">Archive first • GitHub backup</div>
+      <div class="view hidden" id="settingsView">
+        <div class="settings-grid">
+          <div class="panel">
+            <h3>Sources & Folders</h3>
+            <p>Combine Internet Archive and GitHub at once, or prioritize one with automatic fallback.</p>
+            <div class="choice-row">
+              <div class="choice active" id="srcMulti" onclick="setSourceMode('multi')">
+                <strong>Multi-Source</strong>
+                <span>Archive + GitHub</span>
+              </div>
+              <div class="choice" id="srcArchive" onclick="setSourceMode('archive')">
+                <strong>Archive First</strong>
+                <span>GitHub backup</span>
+              </div>
+              <div class="choice" id="srcGithub" onclick="setSourceMode('github')">
+                <strong>GitHub First</strong>
+                <span>Archive backup</span>
+              </div>
             </div>
-            <div class="source-option" id="optGitHub" onclick="selectPrimarySource('github')">
-              <div class="opt-title"><i class="fa-brands fa-github"></i> GitHub Primary</div>
-              <div class="opt-sub">GitHub first • Archive backup</div>
+
+            <div class="field">
+              <label for="folderModeSelect">Audio Folders (MP3s + OGS)</label>
+              <select id="folderModeSelect">
+                <option value="both">Both (Songs/MP3s + Songs/OGS)</option>
+                <option value="mp3">MP3s Only (Songs/MP3s)</option>
+                <option value="ogs">OGS Only (Songs/OGS)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="archiveIdsInput">Internet Archive Item IDs (comma-separated)</label>
+              <input type="text" id="archiveIdsInput" value="ofa_20261121_202611" />
+            </div>
+
+            <div class="row-inline">
+              <button class="btn-primary" style="width:auto;" id="reloadLibraryBtn"><i class="fa-solid fa-rotate"></i> Save & Reload</button>
+              <button class="btn-ghost" id="clearCacheBtn"><i class="fa-solid fa-trash"></i> Clear Cache</button>
             </div>
           </div>
 
-          <div class="settings-row">
-            <label for="archiveItemInput">Internet Archive Item ID</label>
-            <input type="text" id="archiveItemInput" value="ofa_20261121_202611" />
-          </div>
+          <div class="panel">
+            <h3>Account, Friends & Following</h3>
+            <p>Local profile active now. Paste a Firebase config below if you want real cross-device accounts & social sync.</p>
 
-          <div class="settings-actions">
-            <button class="action-btn" style="width:auto; padding:10px 20px;" id="applySourceBtn">
-              <i class="fa-solid fa-rotate"></i> Apply & Reload Library
-            </button>
-            <button class="secondary-btn" id="quickSwapBtn">
-              <i class="fa-solid fa-right-left"></i> Swap Archive ↔ GitHub
-            </button>
+            <div class="row-inline">
+              <div class="field" style="flex:1;">
+                <label for="profileHandleInput">Username / Handle</label>
+                <input type="text" id="profileHandleInput" placeholder="@creator" />
+              </div>
+              <div class="field" style="width:120px;">
+                <label>&nbsp;</label>
+                <button class="btn-primary" id="saveProfileBtn">Save</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="friendInput">Add Friend</label>
+              <div class="row-inline">
+                <input type="text" id="friendInput" placeholder="Friend username..." />
+                <button class="btn-ghost" id="addFriendBtn">Add</button>
+              </div>
+              <div class="list-chips" id="friendsList"></div>
+            </div>
+
+            <div class="field">
+              <label for="followInput">Follow Creator / People</label>
+              <div class="row-inline">
+                <input type="text" id="followInput" placeholder="Creator name..." />
+                <button class="btn-ghost" id="addFollowBtn">Follow</button>
+              </div>
+              <div class="list-chips" id="followingList"></div>
+            </div>
+
+            <div class="field">
+              <label for="firebaseConfigInput">Firebase Config JSON (Optional)</label>
+              <textarea id="firebaseConfigInput" rows="3" placeholder='{"apiKey":"","authDomain":"","projectId":""}'></textarea>
+              <button class="btn-ghost" id="saveFirebaseBtn">Save Firebase Config</button>
+            </div>
           </div>
         </div>
       </div>
     </main>
   </div>
 
-  <footer class="player-bar">
-    <div class="player-left">
-      <img id="currImg" src="" alt="Track Cover" />
-      <div>
-        <div class="title" id="currTitle">No track playing</div>
-        <div class="artist" id="currArtist">-</div>
-      </div>
-    </div>
-    
-    <div class="player-center">
-      <div class="controls">
-        <button id="prevBtn"><i class="fa-solid fa-backward-step"></i></button>
-        <button class="play-pause" id="playBtn"><i class="fa-solid fa-play" id="playIcon"></i></button>
-        <button id="nextBtn"><i class="fa-solid fa-forward-step"></i></button>
-      </div>
-      <div class="progress-track">
-        <span id="currentTime">0:00</span>
-        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
-        <span id="duration">0:00</span>
+  <footer class="player">
+    <div class="p-left">
+      <img id="currImg" src="" alt="Track" />
+      <div style="min-width:0;">
+        <div class="p-title" id="currTitle">No track playing</div>
+        <div class="p-sub" id="currSub">-</div>
       </div>
     </div>
 
-    <div class="player-right">
-      <select class="speed-select" id="playbackSpeed">
+    <div class="p-center">
+      <div class="controls">
+        <button id="prevBtn"><i class="fa-solid fa-backward-step"></i></button>
+        <button class="play-main" id="playBtn"><i class="fa-solid fa-play" id="playIcon"></i></button>
+        <button id="nextBtn"><i class="fa-solid fa-forward-step"></i></button>
+      </div>
+      <div class="prog-row">
+        <span id="curTime">0:00</span>
+        <div class="prog-bar" id="progBar"><div class="prog-fill" id="progFill"></div></div>
+        <span id="durTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="p-right">
+      <select id="speedSelect">
         <option value="0.5">0.5x</option>
         <option value="0.75">0.75x</option>
-        <option value="1.0" selected>1.0x Normal</option>
+        <option value="1" selected>1.0x</option>
         <option value="1.25">1.25x</option>
         <option value="1.5">1.5x</option>
-        <option value="2.0">2.0x</option>
+        <option value="2">2.0x</option>
       </select>
-      <button class="lyrics-toggle-btn" id="lyricsToggleBtn" title="Toggle Lyrics"><i class="fa-solid fa-microphone-lines"></i></button>
+      <button id="lyricsBtn" title="Lyrics"><i class="fa-solid fa-microphone-lines"></i></button>
     </div>
   </footer>
 
-  <audio id="audioEngine" preload="none"></audio>
+  <audio id="audio" preload="auto"></audio>
 
   <script>
-    const COVER_PALETTE = [
-      ['#1db954', '#0f2918'],
-      ['#3b82f6', '#111d38'],
-      ['#a855f7', '#261138'],
-      ['#ec4899', '#361024'],
-      ['#f97316', '#33180a'],
-      ['#14b8a6', '#0b2926']
-    ];
-
-    function makeCoverDataUrl(seedText) {
-      let hash = 0;
-      const str = String(seedText || 'Octo Music');
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
-      const [c1, c2] = COVER_PALETTE[Math.abs(hash) % COVER_PALETTE.length];
-      const initials = str
-        .replace(/\.[^/.]+$/, '')
-        .split(/[\s_-]+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map(w => w[0].toUpperCase())
-        .join('') || 'OM';
-
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${c1}"/>
-              <stop offset="100%" stop-color="${c2}"/>
-            </linearGradient>
-          </defs>
-          <rect width="300" height="300" fill="url(#bg)"/>
-          <circle cx="150" cy="136" r="56" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.25)" stroke-width="2"/>
-          <text x="150" y="150" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="38" font-weight="900">${initials}</text>
-          <text x="150" y="228" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="2">OCTO MUSIC</text>
-        </svg>
-      `);
-    }
-
-    const DEFAULT_COVER = makeCoverDataUrl('Octo Music');
-
-    const COVER_CACHE_KEY = 'octo_cover_cache_v1';
-    const coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || '{}');
-    const inflightCoverLookups = new Map();
-
-    async function fetchAlbumCover(title, artist) {
-      const cleanTitle = String(title || '')
-        .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
-        .replace(/\b(lyrics|lyric|sped up|slowed|reverb|remix|edit|official|video|audio)\b/gi, '')
-        .trim();
-      const cleanArtist = (!artist || artist.toLowerCase() === 'unknown artist') ? '' : String(artist).trim();
-      const cacheKey = `${cleanArtist} - ${cleanTitle}`.toLowerCase().trim();
-
-      if (!cleanTitle) return null;
-      if (Object.prototype.hasOwnProperty.call(coverCache, cacheKey)) {
-        return coverCache[cacheKey];
-      }
-      if (inflightCoverLookups.has(cacheKey)) {
-        return inflightCoverLookups.get(cacheKey);
-      }
-
-      const promise = (async () => {
-        try {
-          const query = encodeURIComponent(`${cleanTitle} ${cleanArtist}`.trim());
-          const res = await fetch(`https://itunes.apple.com/search?term=${query}&media=music&entity=song&limit=1`);
-          if (!res.ok) return null;
-          const data = await res.json();
-          const item = data.results && data.results[0];
-          const art = item && (item.artworkUrl100 || item.artworkUrl60);
-          const highResArt = art ? art.replace(/100x100bb|60x60bb/, '400x400bb') : null;
-          coverCache[cacheKey] = highResArt;
-          try { localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(coverCache)); } catch (e) {}
-          return highResArt;
-        } catch (e) {
-          return null;
-        } finally {
-          inflightCoverLookups.delete(cacheKey);
-        }
-      })();
-
-      inflightCoverLookups.set(cacheKey, promise);
-      return promise;
-    }
-
-    let primarySource = localStorage.getItem('octo_primary_source') || 'archive';
-    let archiveItemId = localStorage.getItem('octo_archive_item') || 'ofa_20261121_202611';
-
     const REPO_USER = 'CalcSolver';
     const REPO_NAME = 'OctoArcade';
     const BRANCH = 'main';
-    const FOLDER_NAME = 'Songs/MP3s';
-
-    const GITHUB_BACKUP_CDNS = [
-      (filePath) => `https://cdn.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${filePath}`,
-      (filePath) => `https://cdn.statically.io/gh/${REPO_USER}/${REPO_NAME}/${BRANCH}/${filePath}`,
-      (filePath) => `https://fastly.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${filePath}`
+    const FOLDERS = { mp3: 'Songs/MP3s', ogs: 'Songs/OGS' };
+    const CDNS = [
+      p => `https://cdn.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${p}`,
+      p => `https://cdn.statically.io/gh/${REPO_USER}/${REPO_NAME}/${BRANCH}/${p}`,
+      p => `https://fastly.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${p}`
     ];
 
-    const SOUNDCHARTS_METADATA_CACHE = {
-      "ballroomblitz": {
-        "object": {
-          "name": "Ballroom Blitz",
-          "creditName": "Sweet",
-          "imageUrl": makeCoverDataUrl("Ballroom Blitz"),
-          "lyrics": "Are you ready, Steve?\nUh-huh\nAndy? Yeah\nScotty? Ready\nAll right, fellas, let's go!"
-        }
-      },
-      "alliwantforchristmasisyou": {
-        "object": {
-          "name": "All I Want for Christmas Is You",
-          "creditName": "Mariah Carey",
-          "imageUrl": "https://assets.soundcharts.com/song/b/2/5/11e82612-052b-f4f4-a20c-a0369fe50396.jpg",
-          "lyrics": "I don't want a lot for Christmas\nThere is just one thing I need\nI don't care about the presents\nUnderneath the Christmas tree"
-        }
-      }
+    const AUDIO_CACHE_NAME = 'octo-audio-cache-v1';
+    const COVER_CACHE_KEY = 'octo_cover_cache_v2';
+    const LYRICS_CACHE_KEY = 'octo_lyrics_cache_v1';
+
+    const PALETTE = [
+      ['#1db954', '#0e2a18'], ['#3b82f6', '#101d3b'], ['#a855f7', '#241038'],
+      ['#ec4899', '#360f23'], ['#f97316', '#331709'], ['#14b8a6', '#0a2926']
+    ];
+
+    function makeCover(seed) {
+      let h = 0;
+      const s = String(seed || 'Octo Music');
+      for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
+      const [c1, c2] = PALETTE[Math.abs(h) % PALETTE.length];
+      const initials = s.replace(/\.[^/.]+$/, '').split(/[\s_-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'OM';
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="150" cy="135" r="56" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.25)" stroke-width="2"/><text x="150" y="150" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="38" font-weight="900">${initials}</text><text x="150" y="228" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="2">OCTO MUSIC</text></svg>`);
+    }
+
+    const DEFAULT_COVER = makeCover('Octo Music');
+
+    let settings = {
+      sourceMode: localStorage.getItem('octo_source_mode') || 'multi',
+      folderMode: localStorage.getItem('octo_folder_mode') || 'both',
+      archiveIds: localStorage.getItem('octo_archive_ids') || 'ofa_20261121_202611',
+      firebaseConfig: localStorage.getItem('octo_firebase_config') || ''
     };
 
+    let social = JSON.parse(localStorage.getItem('octo_social') || '{"handle":"Guest Account","friends":[],"following":[]}');
+    let playlists = JSON.parse(localStorage.getItem('octo_playlists') || '{"Favorites":{"tracks":[],"image":""}}');
+    Object.keys(playlists).forEach(k => { if (Array.isArray(playlists[k])) playlists[k] = { tracks: playlists[k], image: '' }; });
+
+    let coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || '{}');
+    let lyricsCache = JSON.parse(localStorage.getItem(LYRICS_CACHE_KEY) || '{}');
+    let cachedUrlSet = new Set();
+
     let libraryTracks = [];
-    let archiveSummary = null;
-    let activeSourceUsed = primarySource;
-    let userPlaylists = JSON.parse(localStorage.getItem('octo_playlists') || '{"Favorites": {"tracks": [], "image": ""}}');
-    let activePlaylist = null;
     let currentTracks = [];
     let currentIndex = -1;
+    let activePlaylist = null;
     let isPlaying = false;
-    let trackToAdd = null;
-    let isLyricsMode = false;
-    let isSettingsMode = false;
-    let playRequestToken = 0;
+    let pendingAddTrack = null;
+    let editingPlaylistName = null;
+    let playToken = 0;
 
-    const audio = document.getElementById('audioEngine');
+    const audio = document.getElementById('audio');
     const trackGrid = document.getElementById('trackGrid');
-    const searchInput = document.getElementById('searchInput');
-    const playBtn = document.getElementById('playBtn');
-    const playIcon = document.getElementById('playIcon');
-    const currTitle = document.getElementById('currTitle');
-    const currArtist = document.getElementById('currArtist');
-    const currImg = document.getElementById('currImg');
-    const bannerImg = document.getElementById('bannerImg');
-    const heroBanner = document.getElementById('heroBanner');
-    const archiveMetaTags = document.getElementById('archiveMetaTags');
-    const sourceBadge = document.getElementById('sourceBadge');
-    const progressFill = document.getElementById('progressFill');
-    const progressBar = document.getElementById('progressBar');
-    const playlistList = document.getElementById('playlistList');
-    const playbackSpeed = document.getElementById('playbackSpeed');
-    const lyricsToggleBtn = document.getElementById('lyricsToggleBtn');
-    const gridViewContainer = document.getElementById('gridViewContainer');
-    const lyricsViewContainer = document.getElementById('lyricsViewContainer');
-    const settingsViewContainer = document.getElementById('settingsViewContainer');
-    const lyricsText = document.getElementById('lyricsText');
-    const archiveItemInput = document.getElementById('archiveItemInput');
-
-    bannerImg.src = DEFAULT_COVER;
-    currImg.src = DEFAULT_COVER;
-    archiveItemInput.value = archiveItemId;
-
-    function syncSourceUI() {
-      const optArchive = document.getElementById('optArchive');
-      const optGitHub = document.getElementById('optGitHub');
-      if (primarySource === 'github') {
-        optGitHub.classList.add('active');
-        optArchive.classList.remove('active');
-        sourceBadge.textContent = 'Primary: GitHub • Backup: Internet Archive';
-      } else {
-        optArchive.classList.add('active');
-        optGitHub.classList.remove('active');
-        sourceBadge.textContent = 'Primary: Internet Archive • Backup: GitHub';
-      }
-    }
-
-    function selectPrimarySource(mode) {
-      primarySource = mode === 'github' ? 'github' : 'archive';
-      localStorage.setItem('octo_primary_source', primarySource);
-      syncSourceUI();
-    }
-
-    function showMainView(mode) {
-      isSettingsMode = mode === 'settings';
-      isLyricsMode = mode === 'lyrics';
-
-      document.getElementById('navHome').classList.toggle('active', mode === 'grid');
-      document.getElementById('navSettings').classList.toggle('active', mode === 'settings');
-      lyricsToggleBtn.classList.toggle('active', mode === 'lyrics');
-
-      heroBanner.classList.toggle('hidden', mode === 'settings');
-      gridViewContainer.classList.toggle('hidden', mode !== 'grid');
-      lyricsViewContainer.classList.toggle('hidden', mode !== 'lyrics');
-      settingsViewContainer.classList.toggle('hidden', mode !== 'settings');
-    }
-
-    Object.keys(userPlaylists).forEach(k => {
-      if (Array.isArray(userPlaylists[k])) {
-        userPlaylists[k] = { tracks: userPlaylists[k], image: "" };
-      }
-    });
 
     function savePlaylists() {
-      localStorage.setItem('octo_playlists', JSON.stringify(userPlaylists));
+      localStorage.setItem('octo_playlists', JSON.stringify(playlists));
       renderPlaylists();
     }
 
+    function saveSocial() {
+      localStorage.setItem('octo_social', JSON.stringify(social));
+      renderSocial();
+    }
+
+    function renderSocial() {
+      document.getElementById('sidebarAccountName').textContent = social.handle || 'Guest Account';
+      document.getElementById('sidebarAccountStats').textContent = `${social.friends.length} friends • ${social.following.length} following`;
+      document.getElementById('profileHandleInput').value = social.handle || '';
+
+      const friendsEl = document.getElementById('friendsList');
+      friendsEl.innerHTML = social.friends.map(f => `<span class="chip">${f} <button onclick="removeFriend('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">No friends added yet.</span>';
+
+      const followEl = document.getElementById('followingList');
+      followEl.innerHTML = social.following.map(f => `<span class="chip">${f} <button onclick="removeFollow('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">Not following anyone yet.</span>';
+    }
+
+    window.removeFriend = name => { social.friends = social.friends.filter(x => x !== name); saveSocial(); };
+    window.removeFollow = name => { social.following = social.following.filter(x => x !== name); saveSocial(); };
+
+    async function refreshCacheIndex() {
+      if (!('caches' in window)) return;
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const keys = await cache.keys();
+      cachedUrlSet = new Set(keys.map(r => r.url));
+      updateCachePill();
+    }
+
+    function updateCachePill() {
+      const count = libraryTracks.filter(t => (t.urls || []).some(u => cachedUrlSet.has(u))).length;
+      document.getElementById('cachePill').textContent = `Cache: ${count}/${libraryTracks.length || 0}`;
+    }
+
+    async function cacheTrack(track) {
+      if (!('caches' in window) || !track.urls?.length) return false;
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      for (const url of track.urls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            await cache.put(url, res);
+            cachedUrlSet.add(url);
+            updateCachePill();
+            return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    document.getElementById('cacheAllBtn').onclick = async () => {
+      const btn = document.getElementById('cacheAllBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Caching...';
+      for (const track of libraryTracks) {
+        if (!(track.urls || []).some(u => cachedUrlSet.has(u))) {
+          await cacheTrack(track);
+        }
+      }
+      renderGrid(currentTracks);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Cache All';
+    };
+
+    document.getElementById('clearCacheBtn').onclick = async () => {
+      if ('caches' in window) await caches.delete(AUDIO_CACHE_NAME);
+      cachedUrlSet.clear();
+      updateCachePill();
+      renderGrid(currentTracks);
+    };
+
     function renderPlaylists() {
-      playlistList.innerHTML = '';
-      Object.keys(userPlaylists).forEach(name => {
-        const plData = userPlaylists[name];
-        const fallback = makeCoverDataUrl(name);
+      const list = document.getElementById('playlistList');
+      list.innerHTML = '';
+      Object.keys(playlists).forEach(name => {
+        const pl = playlists[name];
         const li = document.createElement('li');
         li.className = `playlist-item ${activePlaylist === name ? 'active' : ''}`;
         li.innerHTML = `
-          <div class="pl-info" style="flex:1;">
-            <img src="${plData.image || fallback}" onerror="this.src='${fallback}'" />
+          <div class="pl-info">
+            <img src="${pl.image || makeCover(name)}" onerror="this.src='${DEFAULT_COVER}'" />
             <span>${name}</span>
           </div>
-          <i class="fa-solid fa-trash" style="font-size:11px; color:var(--text-sub); padding:4px;" title="Delete"></i>
+          <div class="pl-actions">
+            <button class="icon-mini edit-pl" title="Edit"><i class="fa-solid fa-pen"></i></button>
+            <button class="icon-mini del-pl" title="Delete"><i class="fa-solid fa-trash"></i></button>
+          </div>
         `;
-        
-        li.onclick = (e) => {
-          if (!e.target.classList.contains('fa-trash')) openPlaylist(name);
-        };
-
-        li.querySelector('.fa-trash').onclick = (e) => {
+        li.onclick = e => { if (!e.target.closest('.pl-actions')) openPlaylist(name); };
+        li.querySelector('.edit-pl').onclick = e => { e.stopPropagation(); openPlaylistModal(name); };
+        li.querySelector('.del-pl').onclick = e => {
           e.stopPropagation();
           if (confirm(`Delete playlist "${name}"?`)) {
-            delete userPlaylists[name];
+            delete playlists[name];
             savePlaylists();
-            if (activePlaylist === name) loadLibraryView();
+            if (activePlaylist === name) loadLibrary();
           }
         };
-
-        playlistList.appendChild(li);
+        list.appendChild(li);
       });
     }
 
-    function normalizeString(val) {
-      if (!val) return '';
-      if (Array.isArray(val)) return val.join(', ').trim();
-      return String(val).trim();
+    function openPlaylistModal(existingName = null) {
+      editingPlaylistName = existingName;
+      document.getElementById('playlistModalTitle').textContent = existingName ? 'Edit Playlist' : 'Create Playlist';
+      document.getElementById('playlistNameInput').value = existingName || '';
+      document.getElementById('playlistCoverInput').value = '';
+      document.getElementById('playlistModal').style.display = 'flex';
     }
 
-    function parseArtistAndTitle(fileObj, itemMeta) {
-      const rawTitle = normalizeString(fileObj.title);
-      const rawArtist = normalizeString(fileObj.artist || fileObj.creator);
-      const itemCreator = normalizeString(itemMeta.creator || itemMeta.artist);
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-      let cleanBase = (fileObj.name || '')
-        .replace(/\.[^/.]+$/, '')
-        .replace(/^\d+[\s._-]+/, '')
-        .replace(/[_]+/g, ' ')
-        .trim();
+    document.getElementById('openCreatePlaylistBtn').onclick = () => openPlaylistModal(null);
 
-      let splitArtist = '';
-      let splitTitle = cleanBase;
+    document.getElementById('savePlaylistBtn').onclick = () => {
+      const name = document.getElementById('playlistNameInput').value.trim();
+      const file = document.getElementById('playlistCoverInput').files?.[0];
+      if (!name) return;
 
-      if (cleanBase.includes(' - ')) {
-        const parts = cleanBase.split(' - ');
-        splitArtist = parts[0].trim();
-        splitTitle = parts.slice(1).join(' - ').trim();
-      }
-
-      const finalTitle = rawTitle || splitTitle || fileObj.name;
-      const finalArtist = rawArtist || splitArtist || itemCreator || 'Unknown Artist';
-
-      return {
-        title: finalTitle,
-        artist: finalArtist,
-        album: normalizeString(fileObj.album || itemMeta.title)
-      };
-    }
-
-    function applyMetadataEnrichment(fileName, parsedMeta, fallbackCover, fileLyrics) {
-      const cleanSlug = fileName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const cached = SOUNDCHARTS_METADATA_CACHE[cleanSlug];
-
-      if (cached && cached.object) {
-        return {
-          title: cached.object.name || parsedMeta.title,
-          artist: cached.object.creditName || parsedMeta.artist,
-          album: parsedMeta.album,
-          cover: cached.object.imageUrl || fallbackCover || makeCoverDataUrl(parsedMeta.title),
-          lyrics: fileLyrics || cached.object.lyrics || "No synchronized lyrics available for this track."
-        };
-      }
-
-      return {
-        title: parsedMeta.title,
-        artist: parsedMeta.artist,
-        album: parsedMeta.album,
-        cover: fallbackCover || makeCoverDataUrl(`${parsedMeta.title} ${parsedMeta.artist}`),
-        lyrics: fileLyrics || "Instrumental or lyrics not found."
-      };
-    }
-
-    function renderMetaTags(tags) {
-      archiveMetaTags.innerHTML = '';
-      (tags || []).filter(Boolean).forEach(tag => {
-        const span = document.createElement('span');
-        span.className = 'meta-tag';
-        span.textContent = tag;
-        archiveMetaTags.appendChild(span);
-      });
-    }
-
-    async function loadFromInternetArchive() {
-      const itemId = (archiveItemId || '').trim();
-      if (!itemId) return [];
-
-      try {
-        const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(itemId)}`);
-        if (!res.ok) return [];
-        const data = await res.json();
-        const files = Array.isArray(data.files) ? data.files : [];
-        const meta = data.metadata || {};
-
-        const lyricContents = {};
-        const lyricFiles = files.filter(f => /\.(lrc|srt|txt)$/i.test(f.name || '') && !/meta\.xml|files\.xml/i.test(f.name || ''));
-        for (const lf of lyricFiles) {
-          try {
-            const lRes = await fetch(`https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(lf.name)}`);
-            if (lRes.ok) {
-              const txt = await lRes.text();
-              const baseKey = lf.name.replace(/\.[^/.]+$/, '').toLowerCase();
-              lyricContents[baseKey] = txt.trim();
-            }
-          } catch (e) {}
+      const commit = imgData => {
+        if (editingPlaylistName) {
+          const old = playlists[editingPlaylistName];
+          delete playlists[editingPlaylistName];
+          playlists[name] = { tracks: old.tracks, image: imgData || old.image };
+        } else {
+          playlists[name] = { tracks: [], image: imgData || '' };
         }
+        savePlaylists();
+        closeModal('playlistModal');
+        openPlaylist(name);
+      };
 
-        const imgFile = files.find(f => /\.(jpe?g|png|webp)$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
-        const itemCover = imgFile
-          ? `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(imgFile.name)}`
-          : makeCoverDataUrl(meta.title || itemId);
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => commit(e.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        commit('');
+      }
+    };
 
-        const subjects = normalizeString(meta.subject);
-        const addedDate = normalizeString(meta.addeddate || meta.date).slice(0, 10);
-        const itemTitle = normalizeString(meta.title) || itemId;
-        const itemDesc = normalizeString(meta.description) || `Internet Archive item (${itemId}) • Audio streams on click`;
+    function setSourceMode(mode) {
+      settings.sourceMode = mode;
+      localStorage.setItem('octo_source_mode', mode);
+      ['multi', 'archive', 'github'].forEach(m => {
+        document.getElementById('src' + m[0].toUpperCase() + m.slice(1)).classList.toggle('active', m === mode);
+      });
+      const labels = { multi: 'Multi-Source', archive: 'Archive First', github: 'GitHub First' };
+      document.getElementById('sourcePill').textContent = labels[mode] || 'Multi-Source';
+    }
 
-        archiveSummary = {
-          title: itemTitle,
-          subtitle: itemDesc,
-          cover: itemCover,
-          tags: [
-            `ID: ${itemId}`,
-            subjects ? `Topics: ${subjects}` : '',
-            addedDate ? `Date: ${addedDate}` : '',
-            meta.creator ? `Uploader: ${normalizeString(meta.creator)}` : ''
-          ]
-        };
+    function showView(name) {
+      document.getElementById('navHome').classList.toggle('active', name === 'grid');
+      document.getElementById('navSettings').classList.toggle('active', name === 'settings');
+      document.getElementById('lyricsBtn').classList.toggle('active', name === 'lyrics');
+      document.getElementById('heroSection').classList.toggle('hidden', name === 'settings');
+      document.getElementById('gridView').classList.toggle('hidden', name !== 'grid');
+      document.getElementById('lyricsView').classList.toggle('hidden', name !== 'lyrics');
+      document.getElementById('settingsView').classList.toggle('hidden', name !== 'settings');
+    }
 
-        const tracks = [];
-        const mp3Files = files.filter(f => /\.mp3$/i.test(f.name || ''));
-        for (const mp3 of mp3Files) {
-          const parsed = parseArtistAndTitle(mp3, meta);
-          const mp3BaseKey = (mp3.name || '').replace(/\.[^/.]+$/, '').toLowerCase();
-          const matchedLyrics = lyricContents[mp3BaseKey] || lyricContents[parsed.title.toLowerCase()] || '';
-          const enriched = applyMetadataEnrichment(mp3.name, parsed, itemCover, matchedLyrics);
+    function parseMeta(file, itemMeta = {}) {
+      const base = (file.name || '').replace(/\.[^/.]+$/, '').replace(/^\d+[\s._-]+/, '').replace(/[_]+/g, ' ').trim();
+      const parts = base.includes(' - ') ? base.split(' - ') : [itemMeta.creator || 'Unknown Artist', base];
+      return {
+        title: (file.title || parts.slice(1).join(' - ') || base).trim(),
+        artist: (file.artist || file.creator || parts[0] || 'Unknown Artist').trim(),
+        album: (file.album || itemMeta.title || '').trim()
+      };
+    }
 
-          const detailParts = [];
-          if (mp3.album || meta.title) detailParts.push(mp3.album || meta.title);
-          if (mp3.length) detailParts.push(mp3.length);
-          if (mp3.genre) detailParts.push(mp3.genre);
+    async function fetchArchiveTracks() {
+      const ids = settings.archiveIds.split(',').map(s => s.trim()).filter(Boolean);
+      const out = [];
+      for (const id of ids) {
+        try {
+          const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const meta = data.metadata || {};
+          const files = data.files || [];
+          const img = files.find(f => /\.(jpe?g|png|webp)$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
+          const cover = img ? `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(img.name)}` : makeCover(meta.title || id);
 
-          tracks.push({
-            id: `ia:${itemId}/${mp3.name}`,
-            title: enriched.title,
-            artist: enriched.artist,
-            album: enriched.album,
-            metaLine: detailParts.join(' • '),
-            cover: enriched.cover,
-            hasRealCover: Boolean(imgFile),
-            lyrics: enriched.lyrics,
-            source: 'archive',
-            archiveUrl: `https://archive.org/download/${encodeURIComponent(itemId)}/${encodeURIComponent(mp3.name)}`,
-            githubPath: `${FOLDER_NAME}/${mp3.name}`,
-            audio: null
+          const allowedExt = settings.folderMode === 'mp3' ? /\.mp3$/i : settings.folderMode === 'ogs' ? /\.(ogg|oga)$/i : /\.(mp3|ogg|oga)$/i;
+          files.filter(f => allowedExt.test(f.name || '')).forEach(f => {
+            const parsed = parseMeta(f, meta);
+            const ext = /\.(ogg|oga)$/i.test(f.name) ? 'OGG' : 'MP3';
+            const folder = ext === 'OGG' ? FOLDERS.ogs : FOLDERS.mp3;
+            const iaUrl = `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(f.name)}`;
+            const ghUrls = CDNS.map(fn => fn(`${folder}/${f.name}`));
+            const trackId = `ia:${id}/${f.name}`;
+            out.push({
+              id: trackId,
+              title: parsed.title,
+              artist: parsed.artist,
+              album: parsed.album,
+              format: ext,
+              source: 'Archive',
+              cover,
+              hasRealCover: Boolean(img),
+              lyrics: lyricsCache[trackId] || '',
+              urls: [iaUrl, ...ghUrls]
+            });
           });
-        }
-        return tracks;
-      } catch (err) {
-        console.warn(`Archive item lookup failed for ${itemId}:`, err);
+        } catch (e) {}
+      }
+      return out;
+    }
+
+    async function fetchGitHubFolderTracks(folder, formatLabel) {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${folder}`);
+        if (!res.ok) return [];
+        const files = await res.json();
+        if (!Array.isArray(files)) return [];
+        const extMatch = formatLabel === 'OGG' ? /\.(ogg|oga)$/i : /\.mp3$/i;
+        return files.filter(f => extMatch.test(f.name || '')).map(f => {
+          const parsed = parseMeta(f, {});
+          const path = `${folder}/${f.name}`;
+          const trackId = `gh:${path}`;
+          return {
+            id: trackId,
+            title: parsed.title,
+            artist: parsed.artist,
+            album: parsed.album,
+            format: formatLabel,
+            source: 'GitHub',
+            cover: makeCover(`${parsed.title} ${parsed.artist}`),
+            hasRealCover: false,
+            lyrics: lyricsCache[trackId] || '',
+            urls: CDNS.map(fn => fn(path))
+          };
+        });
+      } catch (e) {
         return [];
       }
     }
 
-    async function loadFromGitHub() {
-      const apiRes = await fetch(`https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${FOLDER_NAME}`);
-      if (!apiRes.ok) throw new Error('GitHub API request failed');
-
-      const files = await apiRes.json();
-      const mp3Files = files.filter(f => f.name.toLowerCase().includes('.mp3'));
-
-      return mp3Files.map(file => {
-        const parsed = parseArtistAndTitle(file, {});
-        const enriched = applyMetadataEnrichment(file.name, parsed, makeCoverDataUrl(`${parsed.title} ${parsed.artist}`), '');
-        return {
-          id: `gh:${FOLDER_NAME}/${file.name}`,
-          title: enriched.title,
-          artist: enriched.artist,
-          album: parsed.album,
-          metaLine: `${REPO_USER}/${REPO_NAME}`,
-          cover: enriched.cover,
-          hasRealCover: false,
-          lyrics: enriched.lyrics,
-          source: 'github',
-          archiveUrl: archiveItemId ? `https://archive.org/download/${encodeURIComponent(archiveItemId)}/${encodeURIComponent(file.name)}` : null,
-          githubPath: `${FOLDER_NAME}/${file.name}`,
-          audio: null
-        };
-      });
+    async function fetchGitHubTracks() {
+      const jobs = [];
+      if (settings.folderMode === 'both' || settings.folderMode === 'mp3') jobs.push(fetchGitHubFolderTracks(FOLDERS.mp3, 'MP3'));
+      if (settings.folderMode === 'both' || settings.folderMode === 'ogs') jobs.push(fetchGitHubFolderTracks(FOLDERS.ogs, 'OGG'));
+      return (await Promise.all(jobs)).flat();
     }
 
-    function applyLibraryHeader() {
-      if (activeSourceUsed === 'archive' && archiveSummary) {
-        document.getElementById('feedTitle').textContent = archiveSummary.title;
-        document.getElementById('feedSub').textContent = archiveSummary.subtitle;
-        bannerImg.src = archiveSummary.cover || DEFAULT_COVER;
-        bannerImg.onerror = () => { bannerImg.src = DEFAULT_COVER; };
-        renderMetaTags(archiveSummary.tags);
-      } else {
-        document.getElementById('feedTitle').textContent = `${REPO_USER}/${REPO_NAME}`;
-        document.getElementById('feedSub').textContent = `GitHub repository (${FOLDER_NAME}) • Audio streams on click`;
-        bannerImg.src = DEFAULT_COVER;
-        renderMetaTags([`Repo: ${REPO_USER}/${REPO_NAME}`, `Folder: ${FOLDER_NAME}`]);
-      }
-    }
-
-    async function autoDiscoverLibrary() {
-      activePlaylist = null;
-      renderPlaylists();
-      syncSourceUI();
-      trackGrid.innerHTML = `<div class="state-msg"><i class="fa-solid fa-spinner fa-spin"></i> Loading from ${primarySource === 'github' ? 'GitHub' : 'Internet Archive'}...</div>`;
-
+    async function fetchCover(track) {
+      const key = `${track.artist} - ${track.title}`.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(coverCache, key)) return coverCache[key];
       try {
-        let tracks = [];
-
-        if (primarySource === 'github') {
-          try {
-            tracks = await loadFromGitHub();
-          } catch (e) {
-            tracks = [];
-          }
-          if (tracks.length > 0) {
-            activeSourceUsed = 'github';
-            sourceBadge.textContent = `Active: GitHub (${tracks.length} tracks) • Backup: Archive`;
-          } else {
-            tracks = await loadFromInternetArchive();
-            activeSourceUsed = 'archive';
-            sourceBadge.textContent = `Active: Internet Archive Backup (${tracks.length} tracks)`;
-          }
-        } else {
-          tracks = await loadFromInternetArchive();
-          if (tracks.length > 0) {
-            activeSourceUsed = 'archive';
-            sourceBadge.textContent = `Active: Internet Archive (${tracks.length} tracks) • Backup: GitHub`;
-          } else {
-            tracks = await loadFromGitHub();
-            activeSourceUsed = 'github';
-            sourceBadge.textContent = `Active: GitHub Backup (${tracks.length} tracks)`;
-          }
-        }
-
-        libraryTracks = tracks;
-        currentTracks = libraryTracks;
-        applyLibraryHeader();
-
-        if (!currentTracks.length) {
-          trackGrid.innerHTML = `<div class="state-msg">No MP3 tracks found in Internet Archive or <code>${FOLDER_NAME}/</code>.</div>`;
-          return;
-        }
-
-        renderGrid(currentTracks);
-      } catch (err) {
-        console.error(err);
-        trackGrid.innerHTML = '<div class="state-msg">Failed to load library metadata.</div>';
+        const q = encodeURIComponent(`${track.title} ${track.artist}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=1`);
+        const data = await res.json();
+        const art = data.results?.[0]?.artworkUrl100;
+        const url = art ? art.replace('100x100bb', '400x400bb') : null;
+        coverCache[key] = url;
+        localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(coverCache));
+        return url;
+      } catch (e) {
+        return null;
       }
     }
 
-    async function resolveAudioUrlOnDemand(track) {
-      if (track.audio) return track.audio;
-
-      if (activeSourceUsed === 'github' && track.githubPath) {
-        for (const buildUrl of GITHUB_BACKUP_CDNS) {
-          const candidate = buildUrl(track.githubPath);
-          try {
-            const res = await fetch(candidate, { method: 'HEAD' });
-            if (res.ok) {
-              track.audio = candidate;
-              return candidate;
-            }
-          } catch (e) {}
-        }
-        track.audio = GITHUB_BACKUP_CDNS[0](track.githubPath);
-        return track.audio;
-      }
-
-      if (track.archiveUrl) {
-        track.audio = track.archiveUrl;
-        return track.audio;
-      }
-
-      if (track.githubPath) {
-        track.audio = GITHUB_BACKUP_CDNS[0](track.githubPath);
-        return track.audio;
-      }
-
-      return null;
-    }
-
-    function loadLibraryView() {
+    async function loadLibrary() {
       activePlaylist = null;
-      applyLibraryHeader();
-      currentTracks = libraryTracks;
-      renderGrid(currentTracks);
       renderPlaylists();
+      trackGrid.innerHTML = '<div class="state"><i class="fa-solid fa-spinner fa-spin"></i> Loading tracks from sources...</div>';
+
+      const [iaTracks, ghTracks] = await Promise.all([fetchArchiveTracks(), fetchGitHubTracks()]);
+      let merged = [];
+
+      if (settings.sourceMode === 'multi') {
+        merged = [...iaTracks, ...ghTracks];
+      } else if (settings.sourceMode === 'github') {
+        merged = ghTracks.length ? ghTracks : iaTracks;
+      } else {
+        merged = iaTracks.length ? iaTracks : ghTracks;
+      }
+
+      // Deduplicate by normalized title + artist + format
+      const seen = new Set();
+      libraryTracks = merged.filter(t => {
+        const k = `${t.title.toLowerCase()}|${t.artist.toLowerCase()}|${t.format}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+
+      currentTracks = libraryTracks;
+      document.getElementById('heroTitle').textContent = 'Octo Music';
+      document.getElementById('heroSub').textContent = `${libraryTracks.length} tracks • Folders: ${settings.folderMode.toUpperCase()}`;
+      document.getElementById('heroImg').src = iaTracks[0]?.cover || DEFAULT_COVER;
+      document.getElementById('heroTags').innerHTML = [
+        `Mode: ${settings.sourceMode}`,
+        `Archive: ${iaTracks.length}`,
+        `GitHub: ${ghTracks.length}`
+      ].map(x => `<span class="tag">${x}</span>`).join('');
+
+      updateCachePill();
+      renderGrid(currentTracks);
     }
 
     function openPlaylist(name) {
       activePlaylist = name;
       renderPlaylists();
-      showMainView('grid');
-      currentTracks = userPlaylists[name].tracks || [];
-      document.getElementById('feedTitle').textContent = name;
-      document.getElementById('feedSub').textContent = `${currentTracks.length} songs`;
-      bannerImg.src = userPlaylists[name].image || makeCoverDataUrl(name);
-      renderMetaTags([`Playlist: ${name}`]);
+      showView('grid');
+      currentTracks = playlists[name].tracks || [];
+      document.getElementById('heroTitle').textContent = name;
+      document.getElementById('heroSub').textContent = `${currentTracks.length} songs`;
+      document.getElementById('heroImg').src = playlists[name].image || makeCover(name);
+      document.getElementById('heroTags').innerHTML = `<span class="tag">Playlist</span>`;
       renderGrid(currentTracks);
     }
 
     function renderGrid(tracks) {
       trackGrid.innerHTML = '';
-      if (tracks.length === 0) {
-        trackGrid.innerHTML = '<div class="state-msg">No tracks available in this view.</div>';
+      if (!tracks.length) {
+        trackGrid.innerHTML = '<div class="state">No tracks found.</div>';
         return;
       }
 
-      tracks.forEach((track, index) => {
-        const fallbackCover = makeCoverDataUrl(`${track.title} ${track.artist}`);
+      tracks.forEach((track, i) => {
+        const isCached = (track.urls || []).some(u => cachedUrlSet.has(u));
         const card = document.createElement('div');
-        card.className = 'track-card';
+        card.className = 'card';
         card.innerHTML = `
-          <button class="add-btn" title="Add to Playlist"><i class="fa-solid fa-plus"></i></button>
-          <div class="card-img-wrap">
-            <img src="${track.cover || fallbackCover}" alt="${track.title}" loading="lazy" onerror="this.src='${fallbackCover}'" />
-            <div class="play-btn-overlay"><i class="fa-solid fa-play"></i></div>
+          <div class="card-btns">
+            <button class="card-btn ${isCached ? 'cached' : ''}" title="Cache for instant playback"><i class="fa-solid fa-bolt"></i></button>
+            <button class="card-btn add-btn" title="Add to playlist"><i class="fa-solid fa-plus"></i></button>
+            ${activePlaylist ? '<button class="card-btn rm-btn" title="Remove from playlist"><i class="fa-solid fa-minus"></i></button>' : ''}
+          </div>
+          <div class="img-wrap">
+            <img src="${track.cover || DEFAULT_COVER}" loading="lazy" onerror="this.src='${DEFAULT_COVER}'" />
+            <div class="play-float"><i class="fa-solid fa-play"></i></div>
           </div>
           <div class="card-title">${track.title}</div>
-          <div class="card-artist">${track.artist}</div>
-          ${track.metaLine ? `<div class="card-meta">${track.metaLine}</div>` : ''}
+          <div class="card-sub">${track.artist}</div>
+          <div class="card-fmt"><span>${track.format} • ${track.source}</span><span>${isCached ? 'Cached' : ''}</span></div>
         `;
 
-        const imgEl = card.querySelector('.card-img-wrap img');
-
+        const imgEl = card.querySelector('.img-wrap img');
         if (!track.hasRealCover) {
-          fetchAlbumCover(track.title, track.artist).then(foundCover => {
-            if (foundCover) {
-              track.cover = foundCover;
+          fetchCover(track).then(url => {
+            if (url) {
+              track.cover = url;
               track.hasRealCover = true;
-              imgEl.src = foundCover;
-              if (currentIndex === index && currentTracks[currentIndex] === track) {
-                currImg.src = foundCover;
-              }
+              imgEl.src = url;
             }
           });
         }
 
-        card.onclick = (e) => {
-          if (!e.target.closest('.add-btn')) playTrack(index);
-        };
-
-        card.querySelector('.add-btn').onclick = (e) => {
+        card.onclick = e => { if (!e.target.closest('.card-btns')) playTrack(i); };
+        card.querySelector('.card-btns button:first-child').onclick = async e => {
           e.stopPropagation();
-          openAddModal(track);
+          await cacheTrack(track);
+          renderGrid(currentTracks);
         };
+        card.querySelector('.add-btn').onclick = e => {
+          e.stopPropagation();
+          pendingAddTrack = track;
+          const sel = document.getElementById('addPlaylistSelect');
+          sel.innerHTML = Object.keys(playlists).map(n => `<option value="${n}">${n}</option>`).join('');
+          document.getElementById('addModal').style.display = 'flex';
+        };
+        const rmBtn = card.querySelector('.rm-btn');
+        if (rmBtn) {
+          rmBtn.onclick = e => {
+            e.stopPropagation();
+            playlists[activePlaylist].tracks = playlists[activePlaylist].tracks.filter(t => t.id !== track.id);
+            savePlaylists();
+            openPlaylist(activePlaylist);
+          };
+        }
 
         trackGrid.appendChild(card);
       });
     }
 
-    function openAddModal(track) {
-      trackToAdd = track;
-      const select = document.getElementById('modalPlaylistSelect');
-      select.innerHTML = '';
-      Object.keys(userPlaylists).forEach(name => {
-        const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
-        select.appendChild(opt);
-      });
-      document.getElementById('addPlaylistModal').style.display = 'flex';
-    }
-
-    function closeModal() {
-      document.getElementById('addPlaylistModal').style.display = 'none';
-      trackToAdd = null;
-    }
-
-    document.getElementById('modalConfirmBtn').onclick = () => {
-      const target = document.getElementById('modalPlaylistSelect').value;
-      if (target && trackToAdd) {
-        const key = trackToAdd.id || trackToAdd.githubPath || trackToAdd.title;
-        if (!userPlaylists[target].tracks.some(t => (t.id || t.githubPath || t.title) === key)) {
-          userPlaylists[target].tracks.push(trackToAdd);
-          savePlaylists();
-        }
-      }
-      closeModal();
-    };
-
-    document.getElementById('openCreateModalBtn').onclick = () => {
-      document.getElementById('newPlaylistNameInput').value = '';
-      document.getElementById('playlistImageInput').value = '';
-      document.getElementById('createPlaylistModal').style.display = 'flex';
-    };
-
-    function closeCreateModal() {
-      document.getElementById('createPlaylistModal').style.display = 'none';
-    }
-
-    document.getElementById('confirmCreatePlaylistBtn').onclick = () => {
-      const name = document.getElementById('newPlaylistNameInput').value.trim();
-      const fileInput = document.getElementById('playlistImageInput');
-      
-      if (!name || userPlaylists[name]) return;
-
-      if (fileInput.files && fileInput.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          userPlaylists[name] = { tracks: [], image: e.target.result };
-          savePlaylists();
-          closeCreateModal();
-          openPlaylist(name);
-        };
-        reader.readAsDataURL(fileInput.files[0]);
-      } else {
-        userPlaylists[name] = { tracks: [], image: "" };
+    document.getElementById('confirmAddBtn').onclick = () => {
+      const target = document.getElementById('addPlaylistSelect').value;
+      if (target && pendingAddTrack && !playlists[target].tracks.some(t => t.id === pendingAddTrack.id)) {
+        playlists[target].tracks.push(pendingAddTrack);
         savePlaylists();
-        closeCreateModal();
-        openPlaylist(name);
       }
+      closeModal('addModal');
     };
 
     async function playTrack(index) {
       if (index < 0 || index >= currentTracks.length) return;
-      const requestId = ++playRequestToken;
+      const token = ++playToken;
       currentIndex = index;
-      const track = currentTracks[currentIndex];
-      const fallbackCover = makeCoverDataUrl(`${track.title} ${track.artist}`);
+      const track = currentTracks[index];
 
-      currTitle.textContent = track.title;
-      currArtist.textContent = `${track.artist} • Loading audio...`;
-      currImg.src = track.cover || fallbackCover;
-      currImg.onerror = () => { currImg.src = fallbackCover; };
-      lyricsText.textContent = track.lyrics || "No lyrics available.";
-      playIcon.className = "fa-solid fa-spinner fa-spin";
+      document.getElementById('currTitle').textContent = track.title;
+      document.getElementById('currSub').textContent = `${track.artist} • ${track.format}`;
+      document.getElementById('currImg').src = track.cover || DEFAULT_COVER;
+      document.getElementById('lyricsTrackLabel').textContent = `${track.title} — ${track.artist}`;
+      const lyr = lyricsCache[track.id] || track.lyrics || 'No lyrics saved yet. Click "Edit Lyrics" to add them.';
+      document.getElementById('lyricsDisplay').textContent = lyr;
+      document.getElementById('lyricsEditor').value = lyr;
 
-      if (!track.hasRealCover) {
-        fetchAlbumCover(track.title, track.artist).then(foundCover => {
-          if (foundCover && currentIndex === index && currentTracks[currentIndex] === track) {
-            track.cover = foundCover;
-            track.hasRealCover = true;
-            currImg.src = foundCover;
-          }
-        });
+      // Instant cache check first
+      let chosenUrl = track.urls[0];
+      if ('caches' in window) {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        for (const u of track.urls) {
+          const match = await cache.match(u);
+          if (match) { chosenUrl = u; break; }
+        }
       }
 
-      const streamUrl = await resolveAudioUrlOnDemand(track);
-      if (requestId !== playRequestToken) return;
-
-      audio.src = streamUrl;
-      audio.playbackRate = parseFloat(playbackSpeed.value);
-      audio.load();
-
+      if (token !== playToken) return;
+      audio.src = chosenUrl;
+      audio.playbackRate = parseFloat(document.getElementById('speedSelect').value);
       audio.play().then(() => {
-        if (requestId !== playRequestToken) return;
         isPlaying = true;
-        currArtist.textContent = track.album ? `${track.artist} • ${track.album}` : track.artist;
-        playIcon.className = "fa-solid fa-pause";
-      }).catch(async () => {
-        if (track.githubPath && audio.src !== GITHUB_BACKUP_CDNS[0](track.githubPath)) {
-          const backupUrl = GITHUB_BACKUP_CDNS[0](track.githubPath);
-          track.audio = backupUrl;
-          audio.src = backupUrl;
-          audio.load();
-          try {
-            await audio.play();
-            if (requestId !== playRequestToken) return;
-            isPlaying = true;
-            currArtist.textContent = `${track.artist} (GitHub Backup)`;
-            playIcon.className = "fa-solid fa-pause";
-            return;
-          } catch (e2) {}
-        }
+        document.getElementById('playIcon').className = 'fa-solid fa-pause';
+      }).catch(() => {
         isPlaying = false;
-        currArtist.textContent = track.artist;
-        playIcon.className = "fa-solid fa-play";
+        document.getElementById('playIcon').className = 'fa-solid fa-play';
       });
     }
 
-    playBtn.onclick = () => {
-      if (!audio.src && currentTracks.length > 0) { playTrack(0); return; }
-      if (isPlaying) {
-        audio.pause();
-        playIcon.className = "fa-solid fa-play";
-        isPlaying = false;
-      } else {
-        audio.play().then(() => {
-          playIcon.className = "fa-solid fa-pause";
-          isPlaying = true;
-        }).catch(err => console.error(err));
-      }
+    // Lyrics editing
+    document.getElementById('toggleEditLyricsBtn').onclick = () => {
+      document.getElementById('lyricsEditorWrap').classList.toggle('hidden');
+    };
+    document.getElementById('cancelLyricsBtn').onclick = () => {
+      document.getElementById('lyricsEditorWrap').classList.add('hidden');
+    };
+    document.getElementById('saveLyricsBtn').onclick = () => {
+      const track = currentTracks[currentIndex];
+      if (!track) return;
+      const txt = document.getElementById('lyricsEditor').value.trim();
+      lyricsCache[track.id] = txt;
+      track.lyrics = txt;
+      localStorage.setItem(LYRICS_CACHE_KEY, JSON.stringify(lyricsCache));
+      document.getElementById('lyricsDisplay').textContent = txt || 'No lyrics saved yet.';
+      document.getElementById('lyricsEditorWrap').classList.add('hidden');
     };
 
-    playbackSpeed.onchange = (e) => {
-      audio.playbackRate = parseFloat(e.target.value);
+    // Controls
+    document.getElementById('playBtn').onclick = () => {
+      if (!audio.src && currentTracks.length) return playTrack(0);
+      if (isPlaying) { audio.pause(); isPlaying = false; document.getElementById('playIcon').className = 'fa-solid fa-play'; }
+      else { audio.play().then(() => { isPlaying = true; document.getElementById('playIcon').className = 'fa-solid fa-pause'; }); }
     };
-
-    lyricsToggleBtn.onclick = () => {
-      if (isLyricsMode) {
-        showMainView('grid');
-      } else {
-        showMainView('lyrics');
-      }
-    };
-
     document.getElementById('prevBtn').onclick = () => { if (currentIndex > 0) playTrack(currentIndex - 1); };
     document.getElementById('nextBtn').onclick = () => { if (currentIndex < currentTracks.length - 1) playTrack(currentIndex + 1); };
+    document.getElementById('speedSelect').onchange = e => { audio.playbackRate = parseFloat(e.target.value); };
+    document.getElementById('lyricsBtn').onclick = () => showView(document.getElementById('lyricsView').classList.contains('hidden') ? 'lyrics' : 'grid');
 
     audio.ontimeupdate = () => {
-      if (audio.duration) {
-        progressFill.style.width = (audio.currentTime / audio.duration) * 100 + '%';
-        document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
-        document.getElementById('duration').textContent = formatTime(audio.duration);
-      }
-    };
-
-    audio.onended = () => { if (currentIndex < currentTracks.length - 1) playTrack(currentIndex + 1); };
-
-    progressBar.onclick = (e) => {
       if (!audio.duration) return;
-      const rect = progressBar.getBoundingClientRect();
-      audio.currentTime = ((e.clientX - rect.left) / progressBar.offsetWidth) * audio.duration;
+      document.getElementById('progFill').style.width = (audio.currentTime / audio.duration) * 100 + '%';
+      const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      document.getElementById('curTime').textContent = fmt(audio.currentTime);
+      document.getElementById('durTime').textContent = fmt(audio.duration);
+    };
+    audio.onended = () => { if (currentIndex < currentTracks.length - 1) playTrack(currentIndex + 1); };
+    document.getElementById('progBar').onclick = e => {
+      if (!audio.duration) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
     };
 
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${m}:${s < 10 ? '0' : ''}${s}`;
-    }
+    // Navigation & Settings
+    document.getElementById('navHome').onclick = () => { showView('grid'); loadLibrary(); };
+    document.getElementById('navSettings').onclick = () => showView('settings');
+    document.getElementById('sidebarAccountBtn').onclick = () => showView('settings');
 
-    document.getElementById('navHome').onclick = () => {
-      showMainView('grid');
-      loadLibraryView();
+    document.getElementById('reloadLibraryBtn').onclick = () => {
+      settings.folderMode = document.getElementById('folderModeSelect').value;
+      settings.archiveIds = document.getElementById('archiveIdsInput').value.trim();
+      localStorage.setItem('octo_folder_mode', settings.folderMode);
+      localStorage.setItem('octo_archive_ids', settings.archiveIds);
+      showView('grid');
+      loadLibrary();
     };
 
-    document.getElementById('navSettings').onclick = () => {
-      syncSourceUI();
-      showMainView('settings');
+    document.getElementById('saveProfileBtn').onclick = () => {
+      social.handle = document.getElementById('profileHandleInput').value.trim() || 'Guest Account';
+      saveSocial();
+    };
+    document.getElementById('addFriendBtn').onclick = () => {
+      const v = document.getElementById('friendInput').value.trim();
+      if (v && !social.friends.includes(v)) { social.friends.push(v); document.getElementById('friendInput').value = ''; saveSocial(); }
+    };
+    document.getElementById('addFollowBtn').onclick = () => {
+      const v = document.getElementById('followInput').value.trim();
+      if (v && !social.following.includes(v)) { social.following.push(v); document.getElementById('followInput').value = ''; saveSocial(); }
+    };
+    document.getElementById('saveFirebaseBtn').onclick = () => {
+      settings.firebaseConfig = document.getElementById('firebaseConfigInput').value.trim();
+      localStorage.setItem('octo_firebase_config', settings.firebaseConfig);
     };
 
-    document.getElementById('applySourceBtn').onclick = () => {
-      archiveItemId = archiveItemInput.value.trim() || 'ofa_20261121_202611';
-      localStorage.setItem('octo_archive_item', archiveItemId);
-      showMainView('grid');
-      autoDiscoverLibrary();
+    document.getElementById('searchInput').oninput = e => {
+      showView('grid');
+      const q = e.target.value.toLowerCase();
+      const base = activePlaylist ? playlists[activePlaylist].tracks : libraryTracks;
+      renderGrid(base.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.format.toLowerCase().includes(q)));
     };
 
-    document.getElementById('quickSwapBtn').onclick = () => {
-      selectPrimarySource(primarySource === 'archive' ? 'github' : 'archive');
-      archiveItemId = archiveItemInput.value.trim() || 'ofa_20261121_202611';
-      localStorage.setItem('octo_archive_item', archiveItemId);
-      showMainView('grid');
-      autoDiscoverLibrary();
-    };
-
-    searchInput.oninput = (e) => {
-      if (isSettingsMode) showMainView('grid');
-      const term = e.target.value.toLowerCase();
-      const source = activePlaylist ? userPlaylists[activePlaylist].tracks : libraryTracks;
-      const filtered = source.filter(t =>
-        t.title.toLowerCase().includes(term) ||
-        t.artist.toLowerCase().includes(term) ||
-        (t.album && t.album.toLowerCase().includes(term))
-      );
-      renderGrid(filtered);
-    };
-
+    // Init
+    document.getElementById('folderModeSelect').value = settings.folderMode;
+    document.getElementById('archiveIdsInput').value = settings.archiveIds;
+    document.getElementById('firebaseConfigInput').value = settings.firebaseConfig;
+    setSourceMode(settings.sourceMode);
     renderPlaylists();
-    autoDiscoverLibrary();
+    renderSocial();
+    refreshCacheIndex().then(loadLibrary);
   </script>
 </body>
 </html>
