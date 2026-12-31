@@ -212,7 +212,7 @@
         </div>
         <div class="top-actions">
           <span class="pill" id="sourcePill">Multi-Source</span>
-          <span class="pill" id="cachePill">Cache: 0 songs</span>
+          <span class="pill" id="cachePill">Cache: 0/0</span>
           <button class="btn-ghost" id="cacheAllBtn"><i class="fa-solid fa-bolt"></i> Cache All</button>
         </div>
       </div>
@@ -381,10 +381,11 @@
     const REPO_NAME = 'OctoArcade';
     const BRANCH = 'main';
     const FOLDERS = { mp3: 'Songs/MP3s', ogs: 'Songs/OGS' };
+    const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
     const CDNS = [
-      p => `https://cdn.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${p}`,
-      p => `https://cdn.statically.io/gh/${REPO_USER}/${REPO_NAME}/${BRANCH}/${p}`,
-      p => `https://fastly.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${p}`
+      p => `https://raw.githubusercontent.com/${REPO_USER}/${REPO_NAME}/${BRANCH}/${encodePath(p)}`,
+      p => `https://cdn.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${encodePath(p)}`,
+      p => `https://fastly.jsdelivr.net/gh/${REPO_USER}/${REPO_NAME}@${BRANCH}/${encodePath(p)}`
     ];
 
     const AUDIO_CACHE_NAME = 'octo-audio-cache-v1';
@@ -430,6 +431,8 @@
     let pendingAddTrack = null;
     let editingPlaylistName = null;
     let playToken = 0;
+    let activeUrlList = [];
+    let activeUrlIdx = 0;
 
     const audio = document.getElementById('audio');
     const trackGrid = document.getElementById('trackGrid');
@@ -623,13 +626,11 @@
           const img = files.find(f => /\.(jpe?g|png|webp)$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
           const cover = img ? `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(img.name)}` : makeCover(meta.title || id);
 
-          const allowedExt = settings.folderMode === 'mp3' ? /\.mp3$/i : settings.folderMode === 'ogs' ? /\.(ogg|oga)$/i : /\.(mp3|ogg|oga)$/i;
-          files.filter(f => allowedExt.test(f.name || '')).forEach(f => {
+          files.filter(f => /\.(mp3|ogg|oga)$/i.test(f.name || '')).forEach(f => {
             const parsed = parseMeta(f, meta);
             const ext = /\.(ogg|oga)$/i.test(f.name) ? 'OGG' : 'MP3';
-            const folder = ext === 'OGG' ? FOLDERS.ogs : FOLDERS.mp3;
             const iaUrl = `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(f.name)}`;
-            const ghUrls = CDNS.map(fn => fn(`${folder}/${f.name}`));
+            const ghUrls = [FOLDERS.mp3, FOLDERS.ogs].flatMap(folder => CDNS.map(fn => fn(`${folder}/${f.name}`)));
             const trackId = `ia:${id}/${f.name}`;
             out.push({
               id: trackId,
@@ -649,28 +650,30 @@
       return out;
     }
 
-    async function fetchGitHubFolderTracks(folder, formatLabel) {
+    async function fetchGitHubFolderTracks(folder, folderLabel) {
       try {
-        const res = await fetch(`https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${folder}`);
+        const res = await fetch(`https://api.github.com/repos/${REPO_USER}/${REPO_NAME}/contents/${encodePath(folder)}`);
         if (!res.ok) return [];
         const files = await res.json();
         if (!Array.isArray(files)) return [];
-        const extMatch = formatLabel === 'OGG' ? /\.(ogg|oga)$/i : /\.mp3$/i;
-        return files.filter(f => extMatch.test(f.name || '')).map(f => {
+        return files.filter(f => f.type === 'file' && /\.(mp3|ogg|oga)$/i.test(f.name || '')).map(f => {
           const parsed = parseMeta(f, {});
           const path = `${folder}/${f.name}`;
           const trackId = `gh:${path}`;
+          const ext = /\.(ogg|oga)$/i.test(f.name) ? 'OGG' : 'MP3';
+          const urls = [...CDNS.map(fn => fn(path))];
+          if (f.download_url) urls.push(f.download_url);
           return {
             id: trackId,
             title: parsed.title,
             artist: parsed.artist,
             album: parsed.album,
-            format: formatLabel,
+            format: `${folderLabel} • ${ext}`,
             source: 'GitHub',
             cover: makeCover(`${parsed.title} ${parsed.artist}`),
             hasRealCover: false,
             lyrics: lyricsCache[trackId] || '',
-            urls: CDNS.map(fn => fn(path))
+            urls
           };
         });
       } catch (e) {
@@ -680,8 +683,8 @@
 
     async function fetchGitHubTracks() {
       const jobs = [];
-      if (settings.folderMode === 'both' || settings.folderMode === 'mp3') jobs.push(fetchGitHubFolderTracks(FOLDERS.mp3, 'MP3'));
-      if (settings.folderMode === 'both' || settings.folderMode === 'ogs') jobs.push(fetchGitHubFolderTracks(FOLDERS.ogs, 'OGG'));
+      if (settings.folderMode === 'both' || settings.folderMode === 'mp3') jobs.push(fetchGitHubFolderTracks(FOLDERS.mp3, 'MP3s'));
+      if (settings.folderMode === 'both' || settings.folderMode === 'ogs') jobs.push(fetchGitHubFolderTracks(FOLDERS.ogs, 'OGS'));
       return (await Promise.all(jobs)).flat();
     }
 
@@ -718,10 +721,9 @@
         merged = iaTracks.length ? iaTracks : ghTracks;
       }
 
-      // Deduplicate by normalized title + artist + format
       const seen = new Set();
       libraryTracks = merged.filter(t => {
-        const k = `${t.title.toLowerCase()}|${t.artist.toLowerCase()}|${t.format}`;
+        const k = `${t.title.toLowerCase()}|${t.artist.toLowerCase()}|${t.source}`;
         if (seen.has(k)) return false;
         seen.add(k);
         return true;
@@ -826,6 +828,27 @@
       closeModal('addModal');
     };
 
+    async function tryAudioUrl(url, token) {
+      if (token !== playToken) return;
+      audio.src = url;
+      audio.playbackRate = parseFloat(document.getElementById('speedSelect').value);
+      try {
+        await audio.play();
+        if (token !== playToken) return;
+        isPlaying = true;
+        document.getElementById('playIcon').className = 'fa-solid fa-pause';
+      } catch (e) {
+        activeUrlIdx += 1;
+        if (activeUrlIdx < activeUrlList.length && token === playToken) {
+          tryAudioUrl(activeUrlList[activeUrlIdx], token);
+        } else {
+          isPlaying = false;
+          document.getElementById('playIcon').className = 'fa-solid fa-play';
+          document.getElementById('currSub').textContent = `${currentTracks[currentIndex]?.artist || ''} • Stream failed`;
+        }
+      }
+    }
+
     async function playTrack(index) {
       if (index < 0 || index >= currentTracks.length) return;
       const token = ++playToken;
@@ -840,27 +863,37 @@
       document.getElementById('lyricsDisplay').textContent = lyr;
       document.getElementById('lyricsEditor').value = lyr;
 
-      // Instant cache check first
-      let chosenUrl = track.urls[0];
+      const urls = Array.isArray(track.urls) && track.urls.length ? [...track.urls] : [];
+      if (!urls.length && track.id) {
+        const cleanId = track.id.replace(/^(ia:|gh:)/, '');
+        urls.push(...CDNS.map(fn => fn(cleanId)));
+      }
+
       if ('caches' in window) {
         const cache = await caches.open(AUDIO_CACHE_NAME);
-        for (const u of track.urls) {
-          const match = await cache.match(u);
-          if (match) { chosenUrl = u; break; }
+        for (let i = 0; i < urls.length; i++) {
+          if (await cache.match(urls[i])) {
+            const [hit] = urls.splice(i, 1);
+            urls.unshift(hit);
+            break;
+          }
         }
       }
 
-      if (token !== playToken) return;
-      audio.src = chosenUrl;
-      audio.playbackRate = parseFloat(document.getElementById('speedSelect').value);
-      audio.play().then(() => {
-        isPlaying = true;
-        document.getElementById('playIcon').className = 'fa-solid fa-pause';
-      }).catch(() => {
-        isPlaying = false;
-        document.getElementById('playIcon').className = 'fa-solid fa-play';
-      });
+      activeUrlList = urls;
+      activeUrlIdx = 0;
+      if (activeUrlList.length) {
+        await tryAudioUrl(activeUrlList[0], token);
+      }
     }
+
+    audio.onerror = () => {
+      if (!currentTracks[currentIndex]) return;
+      activeUrlIdx += 1;
+      if (activeUrlIdx < activeUrlList.length) {
+        tryAudioUrl(activeUrlList[activeUrlIdx], playToken);
+      }
+    };
 
     // Lyrics editing
     document.getElementById('toggleEditLyricsBtn').onclick = () => {
