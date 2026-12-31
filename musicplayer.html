@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Octo Music - Multi-Source & Instant Cache</title>
+  <title>Octo Music - Multi-Source & Firebase</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
     :root {
@@ -121,7 +121,8 @@
     .chip { background: #232323; border: 1px solid #343434; border-radius: 999px; padding: 5px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 6px; }
     .chip button { background: none; border: none; color: var(--text-sub); cursor: pointer; font-size: 11px; }
     .chip button:hover { color: #fff; }
-    .row-inline { display: flex; gap: 8px; }
+    .row-inline { display: flex; gap: 8px; flex-wrap: wrap; }
+    .status-note { font-size: 11px; color: var(--primary); min-height: 16px; }
 
     /* Modals */
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; z-index: 100; }
@@ -211,6 +212,7 @@
           <input type="text" id="searchInput" placeholder="Search songs, artists, albums..." />
         </div>
         <div class="top-actions">
+          <span class="pill" id="authPill">Local Mode</span>
           <span class="pill" id="sourcePill">Multi-Source</span>
           <span class="pill" id="cachePill">Cache: 0/0</span>
           <button class="btn-ghost" id="cacheAllBtn"><i class="fa-solid fa-bolt"></i> Cache All</button>
@@ -296,8 +298,23 @@
           </div>
 
           <div class="panel">
-            <h3>Account, Friends & Following</h3>
-            <p>Local profile active now. Paste a Firebase config below if you want real cross-device accounts & social sync.</p>
+            <h3>Firebase Account, Friends & Following</h3>
+            <p>Connected to <strong>music-player-c2d3e</strong>. Sign in to sync your profile, friends, following, and playlists to Firestore.</p>
+
+            <div class="field">
+              <label for="authEmailInput">Email</label>
+              <input type="email" id="authEmailInput" placeholder="you@example.com" />
+            </div>
+            <div class="field">
+              <label for="authPasswordInput">Password</label>
+              <input type="password" id="authPasswordInput" placeholder="At least 6 characters" />
+            </div>
+            <div class="row-inline">
+              <button class="btn-primary" style="width:auto;" id="signInBtn">Sign In</button>
+              <button class="btn-ghost" id="signUpBtn">Create Account</button>
+              <button class="btn-ghost" id="signOutBtn">Sign Out</button>
+            </div>
+            <div class="status-note" id="authStatus">Signed out (using local storage fallback)</div>
 
             <div class="row-inline">
               <div class="field" style="flex:1;">
@@ -313,7 +330,7 @@
             <div class="field">
               <label for="friendInput">Add Friend</label>
               <div class="row-inline">
-                <input type="text" id="friendInput" placeholder="Friend username..." />
+                <input type="text" id="friendInput" placeholder="Friend username or email..." />
                 <button class="btn-ghost" id="addFriendBtn">Add</button>
               </div>
               <div class="list-chips" id="friendsList"></div>
@@ -326,12 +343,6 @@
                 <button class="btn-ghost" id="addFollowBtn">Follow</button>
               </div>
               <div class="list-chips" id="followingList"></div>
-            </div>
-
-            <div class="field">
-              <label for="firebaseConfigInput">Firebase Config JSON (Optional)</label>
-              <textarea id="firebaseConfigInput" rows="3" placeholder='{"apiKey":"","authDomain":"","projectId":""}'></textarea>
-              <button class="btn-ghost" id="saveFirebaseBtn">Save Firebase Config</button>
             </div>
           </div>
         </div>
@@ -376,7 +387,39 @@
 
   <audio id="audio" preload="auto"></audio>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyASgXoiJqaGCciVZq4CnL9OaV_XOS_aNQw",
+      authDomain: "music-player-c2d3e.firebaseapp.com",
+      projectId: "music-player-c2d3e",
+      storageBucket: "music-player-c2d3e.firebasestorage.app",
+      messagingSenderId: "878608863769",
+      appId: "1:878608863769:web:87c77ea56c53eb6bbf5088",
+      measurementId: "G-7E2ES2Q7EZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    isAnalyticsSupported().then(ok => { if (ok) getAnalytics(app); }).catch(() => {});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUser = null;
+
     const REPO_USER = 'CalcSolver';
     const REPO_NAME = 'OctoArcade';
     const BRANCH = 'main';
@@ -411,8 +454,7 @@
     let settings = {
       sourceMode: localStorage.getItem('octo_source_mode') || 'multi',
       folderMode: localStorage.getItem('octo_folder_mode') || 'both',
-      archiveIds: localStorage.getItem('octo_archive_ids') || 'ofa_20261121_202611',
-      firebaseConfig: localStorage.getItem('octo_firebase_config') || ''
+      archiveIds: localStorage.getItem('octo_archive_ids') || 'ofa_20261121_202611'
     };
 
     let social = JSON.parse(localStorage.getItem('octo_social') || '{"handle":"Guest Account","friends":[],"following":[]}');
@@ -437,14 +479,53 @@
     const audio = document.getElementById('audio');
     const trackGrid = document.getElementById('trackGrid');
 
+    async function syncUserCloud(push = false) {
+      if (!currentUser) return;
+      const ref = doc(db, 'users', currentUser.uid);
+      try {
+        if (push) {
+          await setDoc(ref, {
+            email: currentUser.email || '',
+            handle: social.handle || 'Guest Account',
+            friends: social.friends || [],
+            following: social.following || [],
+            playlists,
+            updatedAt: Date.now()
+          }, { merge: true });
+          document.getElementById('authStatus').textContent = `Synced to Firestore as ${social.handle}`;
+        } else {
+          const snap = await getDoc(ref);
+          if (snap.exists()) {
+            const d = snap.data();
+            social = {
+              handle: d.handle || currentUser.email || 'Guest Account',
+              friends: Array.isArray(d.friends) ? d.friends : [],
+              following: Array.isArray(d.following) ? d.following : []
+            };
+            if (d.playlists && typeof d.playlists === 'object') playlists = d.playlists;
+            localStorage.setItem('octo_social', JSON.stringify(social));
+            localStorage.setItem('octo_playlists', JSON.stringify(playlists));
+            renderSocial();
+            renderPlaylists();
+          } else {
+            await syncUserCloud(true);
+          }
+        }
+      } catch (e) {
+        document.getElementById('authStatus').textContent = `Cloud sync notice: ${e.message}`;
+      }
+    }
+
     function savePlaylists() {
       localStorage.setItem('octo_playlists', JSON.stringify(playlists));
       renderPlaylists();
+      syncUserCloud(true);
     }
 
     function saveSocial() {
       localStorage.setItem('octo_social', JSON.stringify(social));
       renderSocial();
+      syncUserCloud(true);
     }
 
     function renderSocial() {
@@ -453,10 +534,10 @@
       document.getElementById('profileHandleInput').value = social.handle || '';
 
       const friendsEl = document.getElementById('friendsList');
-      friendsEl.innerHTML = social.friends.map(f => `<span class="chip">${f} <button onclick="removeFriend('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">No friends added yet.</span>';
+      friendsEl.innerHTML = social.friends.map(f => `<span class="chip">${f} <button onclick="window.removeFriend('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">No friends added yet.</span>';
 
       const followEl = document.getElementById('followingList');
-      followEl.innerHTML = social.following.map(f => `<span class="chip">${f} <button onclick="removeFollow('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">Not following anyone yet.</span>';
+      followEl.innerHTML = social.following.map(f => `<span class="chip">${f} <button onclick="window.removeFollow('${f.replace(/'/g,"\\'")}')"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="card-sub">Not following anyone yet.</span>';
     }
 
     window.removeFriend = name => { social.friends = social.friends.filter(x => x !== name); saveSocial(); };
@@ -552,7 +633,7 @@
       document.getElementById('playlistModal').style.display = 'flex';
     }
 
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    window.closeModal = id => { document.getElementById(id).style.display = 'none'; };
 
     document.getElementById('openCreatePlaylistBtn').onclick = () => openPlaylistModal(null);
 
@@ -583,7 +664,7 @@
       }
     };
 
-    function setSourceMode(mode) {
+    window.setSourceMode = mode => {
       settings.sourceMode = mode;
       localStorage.setItem('octo_source_mode', mode);
       ['multi', 'archive', 'github'].forEach(m => {
@@ -591,7 +672,7 @@
       });
       const labels = { multi: 'Multi-Source', archive: 'Archive First', github: 'GitHub First' };
       document.getElementById('sourcePill').textContent = labels[mode] || 'Multi-Source';
-    }
+    };
 
     function showView(name) {
       document.getElementById('navHome').classList.toggle('active', name === 'grid');
@@ -952,6 +1033,51 @@
       loadLibrary();
     };
 
+    // Firebase Auth actions
+    document.getElementById('signInBtn').onclick = async () => {
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pw = document.getElementById('authPasswordInput').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pw);
+      } catch (e) {
+        document.getElementById('authStatus').textContent = e.message;
+      }
+    };
+    document.getElementById('signUpBtn').onclick = async () => {
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pw = document.getElementById('authPasswordInput').value;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pw);
+        social.handle = email.split('@')[0] || 'User';
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          email,
+          handle: social.handle,
+          friends: social.friends,
+          following: social.following,
+          playlists,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {
+        document.getElementById('authStatus').textContent = e.message;
+      }
+    };
+    document.getElementById('signOutBtn').onclick = async () => {
+      await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, async user => {
+      currentUser = user;
+      const pill = document.getElementById('authPill');
+      if (user) {
+        pill.textContent = `Firebase: ${user.email}`;
+        document.getElementById('authStatus').textContent = `Signed in as ${user.email}`;
+        await syncUserCloud(false);
+      } else {
+        pill.textContent = 'Local Mode';
+        document.getElementById('authStatus').textContent = 'Signed out (using local storage fallback)';
+      }
+    });
+
     document.getElementById('saveProfileBtn').onclick = () => {
       social.handle = document.getElementById('profileHandleInput').value.trim() || 'Guest Account';
       saveSocial();
@@ -964,10 +1090,6 @@
       const v = document.getElementById('followInput').value.trim();
       if (v && !social.following.includes(v)) { social.following.push(v); document.getElementById('followInput').value = ''; saveSocial(); }
     };
-    document.getElementById('saveFirebaseBtn').onclick = () => {
-      settings.firebaseConfig = document.getElementById('firebaseConfigInput').value.trim();
-      localStorage.setItem('octo_firebase_config', settings.firebaseConfig);
-    };
 
     document.getElementById('searchInput').oninput = e => {
       showView('grid');
@@ -979,7 +1101,6 @@
     // Init
     document.getElementById('folderModeSelect').value = settings.folderMode;
     document.getElementById('archiveIdsInput').value = settings.archiveIds;
-    document.getElementById('firebaseConfigInput').value = settings.firebaseConfig;
     setSourceMode(settings.sourceMode);
     renderPlaylists();
     renderSocial();
